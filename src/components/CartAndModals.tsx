@@ -1,10 +1,12 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import {
   ArrowLeft,
   Banknote,
+  Check,
   CheckCircle2,
+  Copy,
   CreditCard,
   ImagePlus,
   Loader2,
@@ -61,6 +63,8 @@ interface PaymentConfig {
     accountTitle: string;
     jazzcash: string;
     easypaisa: string;
+    bankName?: string;
+    bankIban?: string;
     bankDetails: string;
   };
 }
@@ -104,11 +108,16 @@ export function CartSheet({
     codFeePkr: COD_FEE_PKR,
     transferDetails: {
       accountTitle: "Muhammad Usman",
-      jazzcash: "03354277865",
-      easypaisa: "03354277865",
+      jazzcash: "03296550845",
+      easypaisa: "03296550845",
+      bankName: "United Bank Limited (UBL)",
+      bankIban: "PK14UNIL0109000323244404",
       bankDetails: "",
     },
   });
+
+  const [copiedField, setCopiedField] = useState<string | null>(null);
+  const copyTimerRef = useRef<number | null>(null);
 
   const [submitting, setSubmitting] = useState(false);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
@@ -129,8 +138,32 @@ export function CartSheet({
       });
     return () => {
       active = false;
+      if (copyTimerRef.current) window.clearTimeout(copyTimerRef.current);
     };
   }, []);
+
+  const handleCopyDetail = async (key: string, value: string) => {
+    try {
+      if (navigator.clipboard?.writeText) {
+        await navigator.clipboard.writeText(value);
+      } else {
+        const el = document.createElement("textarea");
+        el.value = value;
+        el.setAttribute("readonly", "");
+        el.style.position = "fixed";
+        el.style.opacity = "0";
+        document.body.appendChild(el);
+        el.select();
+        document.execCommand("copy");
+        document.body.removeChild(el);
+      }
+      setCopiedField(key);
+      if (copyTimerRef.current) window.clearTimeout(copyTimerRef.current);
+      copyTimerRef.current = window.setTimeout(() => setCopiedField(null), 1800);
+    } catch {
+      // Ignore clipboard failures on restricted contexts
+    }
+  };
 
   const activeConfirmation = externalConfirmation || confirmation;
   const effectiveStep = externalConfirmation ? "confirmed" : step;
@@ -548,7 +581,7 @@ export function CartSheet({
                       <Smartphone className="size-4 shrink-0 text-[#f3f5fa]" />
                       <div>
                         <div className="text-[13px] font-bold text-[#f3f5fa]">
-                          Online Transfer (JazzCash / Easypaisa)
+                          Online Transfer (JazzCash / Easypaisa / Bank)
                         </div>
                         <div className="text-[11.5px] text-[#f3f5fa]/72">
                           No extra charges — pay {formatPKR(subtotal)}
@@ -561,41 +594,114 @@ export function CartSheet({
                   </button>
 
                   {paymentChoice === "online_transfer" && (
-                    <div className="space-y-2.5 rounded-[12px] border border-[#f3f5fa]/22 bg-[#f3f5fa]/[0.05] p-3.5 text-xs">
+                    <div className="space-y-3 rounded-[12px] border border-[#f3f5fa]/22 bg-[#f3f5fa]/[0.05] p-3.5 text-xs">
                       <div className="text-[11px] font-bold uppercase tracking-[0.06em] text-[#f3f5fa]">
                         Transfer {formatPKR(subtotal)} to:
                       </div>
-                      <div className="space-y-1 text-[#f3f5fa]/82">
-                        <div>
-                          Account Title:{" "}
-                          <strong className="text-[#f3f5fa]">
-                            {paymentConfig.transferDetails.accountTitle}
-                          </strong>
-                        </div>
-                        {paymentConfig.transferDetails.jazzcash && (
-                          <div>
-                            JazzCash:{" "}
-                            <strong className="tabular-nums text-[#f3f5fa]">
-                              {paymentConfig.transferDetails.jazzcash}
-                            </strong>
-                          </div>
-                        )}
-                        {paymentConfig.transferDetails.easypaisa && (
-                          <div>
-                            Easypaisa:{" "}
-                            <strong className="tabular-nums text-[#f3f5fa]">
-                              {paymentConfig.transferDetails.easypaisa}
-                            </strong>
-                          </div>
-                        )}
-                        {paymentConfig.transferDetails.bankDetails && (
-                          <div>
-                            Bank:{" "}
-                            <strong className="text-[#f3f5fa]">
-                              {paymentConfig.transferDetails.bankDetails}
-                            </strong>
-                          </div>
-                        )}
+                      <div className="space-y-2 text-[#f3f5fa]/85">
+                        {[
+                          {
+                            key: "title",
+                            label: "Account Title",
+                            value: paymentConfig.transferDetails.accountTitle,
+                            mono: false,
+                          },
+                          ...(paymentConfig.transferDetails.jazzcash
+                            ? [
+                                {
+                                  key: "jazzcash",
+                                  label: "JazzCash",
+                                  value: paymentConfig.transferDetails.jazzcash,
+                                  mono: true,
+                                },
+                              ]
+                            : []),
+                          ...(paymentConfig.transferDetails.easypaisa
+                            ? [
+                                {
+                                  key: "easypaisa",
+                                  label: "Easypaisa",
+                                  value: paymentConfig.transferDetails.easypaisa,
+                                  mono: true,
+                                },
+                              ]
+                            : []),
+                          ...(paymentConfig.transferDetails.bankName
+                            ? [
+                                {
+                                  key: "bank",
+                                  label: "Bank",
+                                  value: paymentConfig.transferDetails.bankName,
+                                  mono: false,
+                                },
+                              ]
+                            : []),
+                          ...(paymentConfig.transferDetails.bankIban
+                            ? [
+                                {
+                                  key: "iban",
+                                  label: "IBAN",
+                                  value: paymentConfig.transferDetails.bankIban,
+                                  mono: true,
+                                },
+                              ]
+                            : []),
+                          ...(paymentConfig.transferDetails.bankDetails
+                            ? [
+                                {
+                                  key: "bankDetails",
+                                  label: "Bank Details",
+                                  value: paymentConfig.transferDetails.bankDetails,
+                                  mono: false,
+                                },
+                              ]
+                            : []),
+                        ].map((row) => {
+                          const isCopied = copiedField === row.key;
+                          return (
+                            <div
+                              key={row.key}
+                              className="flex items-center justify-between gap-2 rounded-[8px] border border-[#f3f5fa]/12 bg-[#05070c]/50 px-2.5 py-2"
+                            >
+                              <div className="min-w-0">
+                                <div className="text-[10px] font-medium uppercase tracking-[0.08em] text-[#f3f5fa]/55">
+                                  {row.label}
+                                </div>
+                                <div
+                                  className={cn(
+                                    "break-all text-[12px] font-bold text-[#f3f5fa]",
+                                    row.mono && "tabular-nums tracking-[0.02em]"
+                                  )}
+                                >
+                                  {row.value}
+                                </div>
+                              </div>
+                              <button
+                                type="button"
+                                onClick={() => handleCopyDetail(row.key, row.value)}
+                                aria-label={`Copy ${row.label}`}
+                                className={cn(
+                                  "inline-flex shrink-0 items-center gap-1 rounded-[7px] border px-2.5 py-1 text-[10.5px] font-bold uppercase tracking-[0.05em] transition-colors cursor-pointer",
+                                  isCopied
+                                    ? "border-emerald-400/50 bg-emerald-400/18 text-emerald-200"
+                                    : "border-[#f3f5fa]/22 bg-[#f3f5fa]/[0.07] text-[#f3f5fa]/85 hover:border-[#f3f5fa]/55 hover:bg-[#f3f5fa]/[0.14]"
+                                )}
+                              >
+                                {isCopied ? (
+                                  <>
+                                    <Check className="size-3" />
+                                    <span>Copied</span>
+                                  </>
+                                ) : (
+                                  <>
+                                    <Copy className="size-3" />
+                                    <span>Copy</span>
+                                  </>
+                                )}
+                              </button>
+                            </div>
+                          );
+                        })}
                       </div>
                       <div>
                         <label
@@ -632,7 +738,7 @@ export function CartSheet({
                             <span className="truncate">
                               {proofName
                                 ? `Attached: ${proofName}`
-                                : "Upload JazzCash / Easypaisa receipt"}
+                                : "Upload JazzCash / Easypaisa / Bank receipt"}
                             </span>
                           </span>
                           {paymentProof && (
