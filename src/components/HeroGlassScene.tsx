@@ -298,7 +298,7 @@ export function HeroGlassScene({
       </div>
 
       {/* Foreground Hero UI */}
-      <div className="relative z-10 flex h-full flex-col justify-between px-[var(--pad)] pb-5 pt-[80px] sm:pb-6 sm:pt-[96px] md:pb-8 md:pt-[108px]">
+      <div className="relative z-10 flex h-full flex-col justify-between px-[var(--pad)] pb-4 pt-[76px] sm:pb-5 sm:pt-[92px] md:pb-4 md:pt-[100px]">
         {/* Top Metadata Row */}
         <div className="flex items-start justify-between gap-3">
           <div className="space-y-1 text-[10px] font-medium uppercase tracking-[0.08em] text-[#f3f5fa]/70 sm:text-[11px] sm:tracking-[0.1em] md:text-[12px]">
@@ -353,8 +353,8 @@ export function HeroGlassScene({
           )}
         </div>
 
-        {/* Action Row (bottom-anchored above MANVOR across all screens so center stays clean) */}
-        <div className="mt-auto mb-4 grid grid-cols-1 items-end gap-3.5 sm:mb-5 sm:gap-5 md:mb-5 md:grid-cols-3 md:items-end md:gap-6">
+        {/* Action Row (bottom-anchored well below face/center above MANVOR on all screens) */}
+        <div className="mt-auto mb-3 grid grid-cols-1 items-end gap-3.5 sm:mb-4 sm:gap-5 md:mb-3 md:grid-cols-3 md:items-end md:gap-6">
           {/* Mobile 1-line tagline */}
           <p className="max-w-[280px] text-[13.5px] leading-[1.4] text-[#f3f5fa]/82 md:hidden">
             {activeColorway.tagline}
@@ -437,11 +437,11 @@ export function HeroGlassScene({
         </div>
 
         {/* Bottom Monumental Title + Blurred Floor Reflection */}
-        <div className="relative select-none pt-2 sm:pt-4">
+        <div className="relative select-none pt-1 sm:pt-2">
           <h1
             aria-label="MANVOR"
             className="font-display flex w-full justify-between pr-[0.03em] font-extrabold uppercase leading-[0.88] tracking-[-0.03em] text-[#f3f5fa]"
-            style={{ fontSize: "clamp(30px, 11.4vw, 210px)" }}
+            style={{ fontSize: "clamp(30px, 9.2vw, 155px)" }}
           >
             {titleChars.map((ch, idx) => (
               <span
@@ -462,21 +462,25 @@ export function HeroGlassScene({
           {/* Inverted Icy Floor Reflection */}
           <div
             aria-hidden="true"
-            className="font-display pointer-events-none mt-1 flex w-full justify-between pr-[0.03em] font-extrabold uppercase leading-[0.88] tracking-[-0.03em] text-[#f3f5fa] opacity-25"
-            style={{
-              fontSize: "clamp(30px, 11.4vw, 210px)",
-              transform: "scaleY(-1) translateZ(0)",
-              willChange: "transform",
-              filter: "blur(6px)",
-              maskImage:
-                "linear-gradient(to bottom, rgba(0,0,0,0) 20%, rgba(0,0,0,0.9) 100%)",
-              WebkitMaskImage:
-                "linear-gradient(to bottom, rgba(0,0,0,0) 20%, rgba(0,0,0,0.9) 100%)",
-            }}
+            className="pointer-events-none mt-1 h-[24px] overflow-hidden sm:h-[32px] md:h-[46px]"
           >
-            {titleChars.map((ch, idx) => (
-              <span key={idx}>{ch}</span>
-            ))}
+            <div
+              className="font-display flex w-full justify-between pr-[0.03em] font-extrabold uppercase leading-[0.88] tracking-[-0.03em] text-[#f3f5fa] opacity-25"
+              style={{
+                fontSize: "clamp(30px, 9.2vw, 155px)",
+                transform: "scaleY(-1) translateZ(0)",
+                willChange: "transform",
+                filter: "blur(6px)",
+                maskImage:
+                  "linear-gradient(to bottom, rgba(0,0,0,0) 60%, rgba(0,0,0,0.9) 100%)",
+                WebkitMaskImage:
+                  "linear-gradient(to bottom, rgba(0,0,0,0) 60%, rgba(0,0,0,0.9) 100%)",
+              }}
+            >
+              {titleChars.map((ch, idx) => (
+                <span key={idx}>{ch}</span>
+              ))}
+            </div>
           </div>
         </div>
       </div>
