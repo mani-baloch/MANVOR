@@ -128,16 +128,16 @@ export const COLORWAYS: Colorway[] = [
     ],
     views: [
       {
-        key: "front",
-        label: "Front view",
-        src: "/images/front-noir.jpg",
-        alt: "MANVOR Noir faux leather jacket front studio view",
-      },
-      {
         key: "worn",
         label: "Worn lookbook",
         src: "/images/worn-noir.jpg",
         alt: "Model wearing MANVOR Noir faux leather jacket",
+      },
+      {
+        key: "front",
+        label: "Front view",
+        src: "/images/front-noir.jpg",
+        alt: "MANVOR Noir faux leather jacket front studio view",
       },
       {
         key: "back",
@@ -222,16 +222,16 @@ export const COLORWAYS: Colorway[] = [
     ],
     views: [
       {
-        key: "front",
-        label: "Front view",
-        src: "/images/front-dusk.jpg",
-        alt: "MANVOR Dusk espresso faux leather jacket front view",
-      },
-      {
         key: "worn",
         label: "Worn lookbook",
         src: "/images/worn-dusk.jpg",
         alt: "Model wearing MANVOR Dusk espresso faux leather jacket",
+      },
+      {
+        key: "front",
+        label: "Front view",
+        src: "/images/front-dusk.jpg",
+        alt: "MANVOR Dusk espresso faux leather jacket front view",
       },
       {
         key: "back",
@@ -316,16 +316,16 @@ export const COLORWAYS: Colorway[] = [
     ],
     views: [
       {
-        key: "front",
-        label: "Front view",
-        src: "/images/front-bloodline.jpg",
-        alt: "MANVOR Bloodline oxblood faux leather jacket front view",
-      },
-      {
         key: "worn",
         label: "Worn lookbook",
         src: "/images/worn-bloodline.jpg",
         alt: "Model wearing MANVOR Bloodline oxblood faux leather jacket",
+      },
+      {
+        key: "front",
+        label: "Front view",
+        src: "/images/front-bloodline.jpg",
+        alt: "MANVOR Bloodline oxblood faux leather jacket front view",
       },
       {
         key: "back",

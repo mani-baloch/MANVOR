@@ -76,7 +76,7 @@ export function ProductConfigurator({
                 <img
                   src={view.src}
                   alt={view.alt}
-                  className="h-full w-full object-cover"
+                  className="h-full w-full object-cover object-top"
                 />
               </button>
             );
@@ -90,7 +90,7 @@ export function ProductConfigurator({
             src={currentView.src}
             alt={currentView.alt}
             decoding="async"
-            className="h-full w-full object-cover animate-in fade-in duration-300"
+            className="h-full w-full object-cover object-top animate-in fade-in duration-300"
           />
 
           {/* Subtle glass badge bottom-right */}
@@ -144,7 +144,7 @@ export function ProductConfigurator({
                   <img
                     src={cw.views[0].src}
                     alt={cw.name}
-                    className="h-full w-7 shrink-0 rounded-[5px] object-cover sm:w-9 sm:rounded-[6px]"
+                    className="h-full w-7 shrink-0 rounded-[5px] object-cover object-top sm:w-9 sm:rounded-[6px]"
                   />
                   <div className="min-w-0">
                     <div className="text-[9px] font-medium uppercase tracking-[0.08em] text-[#f3f5fa]/55 sm:text-[10px] sm:tracking-[0.1em]">
