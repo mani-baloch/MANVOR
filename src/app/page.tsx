@@ -8,7 +8,6 @@ import { HeroGlassScene } from "@/components/HeroGlassScene";
 import { ProductConfigurator } from "@/components/ProductConfigurator";
 import { EditorialDetails } from "@/components/EditorialDetails";
 import { Footer } from "@/components/Footer";
-import { SmoothScroll } from "@/components/SmoothScroll";
 import {
   CartItem,
   CartSheet,
@@ -93,7 +92,6 @@ export default function HomePage() {
 
   return (
     <main className="relative min-h-screen bg-[#05070c] text-[#f3f5fa]">
-      <SmoothScroll />
       <Preloader onComplete={handlePreloaderComplete} />
 
       <Navbar

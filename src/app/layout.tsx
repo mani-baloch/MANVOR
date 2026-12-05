@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { SmoothScroll } from "@/components/SmoothScroll";
 import "./globals.css";
 
 export const metadata: Metadata = {
@@ -22,6 +23,7 @@ export default function RootLayout({
         />
       </head>
       <body className="bg-[#05070c] text-[#f3f5fa] antialiased selection:bg-[#f3f5fa] selection:text-[#05070c]">
+        <SmoothScroll />
         {children}
       </body>
     </html>
