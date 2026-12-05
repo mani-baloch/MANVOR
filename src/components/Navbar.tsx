@@ -39,7 +39,7 @@ export function Navbar({
       className={cn(
         "fixed left-0 right-0 top-0 z-30 h-[64px] md:h-[76px] transition-colors duration-500",
         solid
-          ? "bg-[#05070c]/82 backdrop-blur-xl"
+          ? "bg-[#05070c]/82 backdrop-blur-md"
           : "bg-transparent"
       )}
     >

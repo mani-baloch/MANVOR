@@ -120,7 +120,7 @@ export function ProductConfigurator({
       </div>
 
       {/* Right: Sticky Configurator Panel */}
-      <aside className="rounded-[18px] border border-[#f3f5fa]/18 bg-[#f3f5fa]/[0.07] p-4 backdrop-blur-sm shadow-[0_20px_60px_rgba(0,0,0,0.35),inset_0_1px_0_rgba(243,245,250,0.12)] sm:p-6 lg:sticky lg:top-[96px]">
+      <aside className="rounded-[18px] border border-[#f3f5fa]/18 bg-[#f3f5fa]/[0.065] p-4 shadow-[0_20px_60px_rgba(0,0,0,0.35),inset_0_1px_0_rgba(243,245,250,0.12)] sm:p-6 lg:sticky lg:top-[96px]">
         {/* Breadcrumbs */}
         <div className="flex items-center justify-between text-[10.5px] font-medium uppercase tracking-[0.1em] text-[#f3f5fa]/60 sm:text-[11px]">
           <span>FW26 / FAUX LEATHER</span>

@@ -75,7 +75,7 @@ export function EditorialDetails({ activeColorway }: EditorialDetailsProps) {
         {activeColorway.features.map((feat) => (
           <article
             key={`${activeColorway.id}-${feat.index}`}
-            className="group overflow-hidden rounded-[16px] border border-[#f3f5fa]/18 bg-[#f3f5fa]/[0.055] backdrop-blur-sm shadow-[inset_0_1px_0_rgba(243,245,250,0.08)] transition-colors hover:border-[#f3f5fa]/36 hover:bg-[#f3f5fa]/[0.08]"
+            className="group overflow-hidden rounded-[16px] border border-[#f3f5fa]/18 bg-[#f3f5fa]/[0.055] shadow-[inset_0_1px_0_rgba(243,245,250,0.08)] transition-colors hover:border-[#f3f5fa]/36 hover:bg-[#f3f5fa]/[0.08]"
           >
             <div className="relative aspect-[4/3] w-full overflow-hidden bg-[#f3f5fa]/[0.03]">
               <img

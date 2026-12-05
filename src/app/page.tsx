@@ -128,41 +128,20 @@ export default function HomePage() {
 
       <section
         id="shop"
-        className="product-lift relative z-20 border-t border-[#f3f5fa]/16 bg-[#05070c]"
+        className="product-lift relative z-20 border-t border-[#f3f5fa]/16 bg-[#05070c]/62 backdrop-blur-[18px] bg-[radial-gradient(ellipse_at_top,rgba(243,245,250,0.08),transparent_60%)]"
       >
-        {/* GPU-cached ambient blurred hero glow (replaces expensive full-section live backdrop-blur) */}
-        <div
-          aria-hidden="true"
-          className="pointer-events-none absolute inset-0 z-0 overflow-hidden"
-        >
-          <div className="sticky top-0 h-[100svh] w-full overflow-hidden">
-            <img
-              src={activeColorway.heroImage}
-              alt=""
-              loading="lazy"
-              decoding="async"
-              className="h-full w-full object-cover object-top opacity-45 blur-[40px]"
-              style={{ transform: "translate3d(0, 0, 0) scale(1.12)" }}
-            />
-            <div className="absolute inset-0 bg-[#05070c]/55" />
-            <div className="absolute inset-0 bg-[radial-gradient(ellipse_at_top,rgba(243,245,250,0.08),transparent_60%)]" />
-          </div>
-        </div>
+        <ProductConfigurator
+          activeColorway={activeColorway}
+          cartCount={totalCount}
+          onSelectIndex={setActiveIndex}
+          onAddToBag={handleAddToBag}
+          onOpenCart={openCart}
+          onOpenSizeGuide={openSizeGuide}
+        />
 
-        <div className="relative z-10">
-          <ProductConfigurator
-            activeColorway={activeColorway}
-            cartCount={totalCount}
-            onSelectIndex={setActiveIndex}
-            onAddToBag={handleAddToBag}
-            onOpenCart={openCart}
-            onOpenSizeGuide={openSizeGuide}
-          />
+        <EditorialDetails activeColorway={activeColorway} />
 
-          <EditorialDetails activeColorway={activeColorway} />
-
-          <Footer />
-        </div>
+        <Footer />
       </section>
 
       {hasMountedCart && (
