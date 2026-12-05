@@ -128,7 +128,7 @@ export default function HomePage() {
 
       <section
         id="shop"
-        className="product-lift relative z-20 border-t border-[#f3f5fa]/12 bg-[#05070c] bg-[radial-gradient(ellipse_at_top,rgba(243,245,250,0.05),transparent_55%)]"
+        className="product-lift relative z-20 border-t border-[#f3f5fa]/16 bg-[#05070c]/58 backdrop-blur-[42px] bg-[radial-gradient(ellipse_at_top,rgba(243,245,250,0.08),transparent_60%)]"
       >
         <ProductConfigurator
           activeColorway={activeColorway}

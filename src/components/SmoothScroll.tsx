@@ -7,7 +7,7 @@ import "lenis/dist/lenis.css";
 
 function resolveAnchorTarget(hash: string): HTMLElement | number | null {
   if (!hash || hash === "#" || hash === "#top") {
-    return document.getElementById("top") ?? 0;
+    return 0;
   }
 
   try {

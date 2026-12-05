@@ -75,9 +75,9 @@ export function EditorialDetails({ activeColorway }: EditorialDetailsProps) {
         {activeColorway.features.map((feat) => (
           <article
             key={`${activeColorway.id}-${feat.index}`}
-            className="group overflow-hidden rounded-[14px] border border-[#f3f5fa]/16 bg-[#f3f5fa]/[0.025] transition-colors hover:border-[#f3f5fa]/32"
+            className="group overflow-hidden rounded-[16px] border border-[#f3f5fa]/18 bg-[#f3f5fa]/[0.055] backdrop-blur-xl shadow-[inset_0_1px_0_rgba(243,245,250,0.08)] transition-colors hover:border-[#f3f5fa]/36 hover:bg-[#f3f5fa]/[0.08]"
           >
-            <div className="relative aspect-[4/3] w-full overflow-hidden bg-[#070a12]">
+            <div className="relative aspect-[4/3] w-full overflow-hidden bg-[#f3f5fa]/[0.03]">
               <img
                 src={feat.image}
                 alt={feat.title}
@@ -85,7 +85,7 @@ export function EditorialDetails({ activeColorway }: EditorialDetailsProps) {
                 decoding="async"
                 className="h-full w-full object-cover transition-transform duration-700 ease-out group-hover:scale-[1.04]"
               />
-              <div className="absolute left-4 top-4 flex size-9 items-center justify-center rounded-full border border-[#f3f5fa]/25 bg-[#05070c]/75">
+              <div className="absolute left-4 top-4 flex size-9 items-center justify-center rounded-full border border-[#f3f5fa]/25 bg-[#05070c]/55 backdrop-blur-md">
                 <FeatureIcon kind={feat.icon} />
               </div>
             </div>

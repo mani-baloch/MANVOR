@@ -35,7 +35,7 @@ const SheetContent = React.forwardRef<
       ref={ref}
       data-lenis-prevent
       className={cn(
-        "fixed inset-y-0 right-0 z-50 flex h-full w-full max-w-[440px] flex-col border-l border-[#f3f5fa]/16 bg-[#070a12]/95 text-[#f3f5fa] backdrop-blur-2xl shadow-2xl transition-transform duration-300 data-[state=open]:animate-in data-[state=closed]:animate-out data-[state=closed]:slide-out-to-right data-[state=open]:slide-in-from-right",
+        "fixed inset-y-0 right-0 z-50 flex h-full w-full max-w-[440px] flex-col border-l border-[#f3f5fa]/18 bg-[#070a12]/78 text-[#f3f5fa] backdrop-blur-2xl shadow-2xl transition-transform duration-300 data-[state=open]:animate-in data-[state=closed]:animate-out data-[state=closed]:slide-out-to-right data-[state=open]:slide-in-from-right",
         className
       )}
       {...props}

@@ -35,7 +35,7 @@ const DialogContent = React.forwardRef<
       ref={ref}
       data-lenis-prevent
       className={cn(
-        "fixed left-1/2 top-1/2 z-50 w-[calc(100%-32px)] max-w-lg -translate-x-1/2 -translate-y-1/2 rounded-2xl border border-[#f3f5fa]/20 bg-[#070a12]/95 p-6 text-[#f3f5fa] backdrop-blur-2xl shadow-2xl",
+        "fixed left-1/2 top-1/2 z-50 w-[calc(100%-32px)] max-w-lg -translate-x-1/2 -translate-y-1/2 rounded-2xl border border-[#f3f5fa]/20 bg-[#070a12]/78 p-6 text-[#f3f5fa] backdrop-blur-2xl shadow-2xl",
         className
       )}
       {...props}

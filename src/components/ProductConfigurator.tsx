@@ -67,10 +67,10 @@ export function ProductConfigurator({
                 aria-selected={isActive}
                 onClick={() => setViewIndex(idx)}
                 className={cn(
-                  "relative aspect-[3/4] w-[62px] shrink-0 snap-start overflow-hidden rounded-[6px] border bg-[#0b0e16] transition-all duration-300 sm:w-[70px] lg:w-full cursor-pointer",
+                  "relative aspect-[3/4] w-[62px] shrink-0 snap-start overflow-hidden rounded-[6px] border bg-[#f3f5fa]/[0.05] backdrop-blur-md transition-all duration-300 sm:w-[70px] lg:w-full cursor-pointer",
                   isActive
-                    ? "border-[#f3f5fa] opacity-100 ring-1 ring-[#f3f5fa] ring-offset-2 ring-offset-[#05070c]"
-                    : "border-[#f3f5fa]/16 opacity-55 hover:opacity-90"
+                    ? "border-[#f3f5fa] opacity-100 ring-1 ring-[#f3f5fa] ring-offset-2 ring-offset-[#05070c]/60"
+                    : "border-[#f3f5fa]/18 opacity-60 hover:opacity-95"
                 )}
               >
                 <img
@@ -86,7 +86,7 @@ export function ProductConfigurator({
         </div>
 
         {/* Main 4:5 Stage (only mounts active image for fast memory/decode) */}
-        <div className="relative mx-auto aspect-[4/5] w-full max-w-[660px] overflow-hidden rounded-[6px] border border-[#f3f5fa]/14 bg-[#070a12]">
+        <div className="relative mx-auto aspect-[4/5] w-full max-w-[660px] overflow-hidden rounded-[12px] border border-[#f3f5fa]/18 bg-[#f3f5fa]/[0.06] backdrop-blur-xl shadow-[0_18px_50px_rgba(0,0,0,0.35),inset_0_1px_0_rgba(243,245,250,0.1)]">
           <img
             key={currentView.src}
             src={currentView.src}
@@ -97,7 +97,7 @@ export function ProductConfigurator({
           />
 
           {/* Subtle glass badge bottom-right */}
-          <div className="pointer-events-none absolute bottom-4 right-4 inline-flex items-center gap-1.5 rounded-full border border-[#f3f5fa]/20 bg-[#05070c]/75 px-3 py-1.5 text-[10px] font-medium uppercase tracking-[0.12em] text-[#f3f5fa]/80">
+          <div className="pointer-events-none absolute bottom-4 right-4 inline-flex items-center gap-1.5 rounded-full border border-[#f3f5fa]/22 bg-[#05070c]/55 px-3 py-1.5 text-[10px] font-medium uppercase tracking-[0.12em] text-[#f3f5fa]/85 backdrop-blur-md">
             <Sparkles className="size-3" />
             <span>{currentView.label}</span>
           </div>
@@ -120,7 +120,7 @@ export function ProductConfigurator({
       </div>
 
       {/* Right: Sticky Configurator Panel */}
-      <aside className="rounded-[16px] border border-[#f3f5fa]/16 bg-[#0a0d16] p-4 sm:p-6 lg:sticky lg:top-[96px]">
+      <aside className="rounded-[18px] border border-[#f3f5fa]/18 bg-[#f3f5fa]/[0.065] p-4 backdrop-blur-2xl shadow-[0_20px_60px_rgba(0,0,0,0.35),inset_0_1px_0_rgba(243,245,250,0.12)] sm:p-6 lg:sticky lg:top-[96px]">
         {/* Breadcrumbs */}
         <div className="flex items-center justify-between text-[10.5px] font-medium uppercase tracking-[0.1em] text-[#f3f5fa]/60 sm:text-[11px]">
           <span>FW26 / FAUX LEATHER</span>
@@ -220,12 +220,12 @@ export function ProductConfigurator({
                   disabled={soldOut}
                   onClick={() => setSelectedSize(size)}
                   className={cn(
-                    "h-[42px] rounded-[10px] border text-[13px] font-bold transition-all",
+                    "h-[42px] rounded-[10px] border text-[13px] font-bold transition-all backdrop-blur-sm",
                     soldOut
-                      ? "cursor-not-allowed border-[#f3f5fa]/12 text-[#f3f5fa]/35 line-through"
+                      ? "cursor-not-allowed border-[#f3f5fa]/12 bg-[#f3f5fa]/[0.02] text-[#f3f5fa]/35 line-through"
                       : isSelected
                         ? "border-[#f3f5fa] bg-[#f3f5fa] text-[#0b0e14] cursor-pointer"
-                        : "border-[#f3f5fa]/18 bg-transparent text-[#f3f5fa] hover:border-[#f3f5fa]/55 cursor-pointer"
+                        : "border-[#f3f5fa]/18 bg-[#f3f5fa]/[0.04] text-[#f3f5fa] hover:border-[#f3f5fa]/55 hover:bg-[#f3f5fa]/[0.09] cursor-pointer"
                   )}
                 >
                   {size}
