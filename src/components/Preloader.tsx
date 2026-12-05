@@ -1,7 +1,6 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import gsap from "gsap";
 
 interface PreloaderProps {
   onComplete: () => void;
@@ -9,55 +8,68 @@ interface PreloaderProps {
 
 const BRAND_LETTERS = ["M", "A", "N", "V", "O", "R"];
 
+function easeInOutQuad(t: number): number {
+  return t < 0.5 ? 2 * t * t : 1 - Math.pow(-2 * t + 2, 2) / 2;
+}
+
 export function Preloader({ onComplete }: PreloaderProps) {
-  const [pct, setPct] = useState(0);
   const [dismissed, setDismissed] = useState(false);
-  const rootRef = useRef<HTMLDivElement>(null);
+  const [slidingUp, setSlidingUp] = useState(false);
+  const pctRef = useRef<HTMLDivElement>(null);
   const barRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
     let completed = false;
-    const finish = () => {
-      if (completed) return;
-      completed = true;
+    let exited = false;
+    let rafId = 0;
+    let exitTimer = 0;
+
+    const finishExit = () => {
+      if (exited) return;
+      exited = true;
       setDismissed(true);
       onComplete();
     };
 
-    const safetyTimer = window.setTimeout(finish, 2750);
+    const startExit = () => {
+      if (completed) return;
+      completed = true;
+      if (pctRef.current) pctRef.current.textContent = "100";
+      if (barRef.current) barRef.current.style.transform = "scaleX(1)";
+      onComplete();
+      setSlidingUp(true);
+      exitTimer = window.setTimeout(finishExit, 340);
+    };
 
-    const ctx = gsap.context(() => {
-      const counter = { val: 0 };
+    const safetyTimer = window.setTimeout(finishExit, 1400);
+    const durationMs = 780;
+    const startTime = performance.now();
 
-      const tl = gsap.timeline({
-        onComplete: () => {
-          onComplete();
-          gsap.to(rootRef.current, {
-            yPercent: -100,
-            duration: 0.45,
-            ease: "power3.inOut",
-            onComplete: finish,
-          });
-        },
-      });
+    const tick = (now: number) => {
+      const progress = Math.min(1, (now - startTime) / durationMs);
+      const eased = easeInOutQuad(progress);
+      const value = Math.round(eased * 100);
 
-      tl.to(counter, {
-        val: 100,
-        duration: 2.0,
-        ease: "power2.inOut",
-        onUpdate: () => {
-          const v = Math.round(counter.val);
-          setPct(v);
-          if (barRef.current) {
-            barRef.current.style.transform = `scaleX(${v / 100})`;
-          }
-        },
-      });
-    }, rootRef);
+      if (pctRef.current) {
+        pctRef.current.textContent = String(value);
+      }
+      if (barRef.current) {
+        barRef.current.style.transform = `scaleX(${eased})`;
+      }
+
+      if (progress < 1) {
+        rafId = window.requestAnimationFrame(tick);
+      } else {
+        startExit();
+      }
+    };
+
+    rafId = window.requestAnimationFrame(tick);
 
     return () => {
+      window.cancelAnimationFrame(rafId);
+      window.clearTimeout(exitTimer);
       window.clearTimeout(safetyTimer);
-      ctx.revert();
     };
   }, [onComplete]);
 
@@ -65,9 +77,10 @@ export function Preloader({ onComplete }: PreloaderProps) {
 
   return (
     <div
-      ref={rootRef}
       aria-hidden="true"
-      className="fixed inset-0 z-50 flex flex-col justify-between bg-[#05070c] px-[var(--pad)] pb-7 pt-7 text-[#f3f5fa] sm:pb-8 sm:pt-8"
+      className={`fixed inset-0 z-50 flex flex-col justify-between bg-[#05070c] px-[var(--pad)] pb-7 pt-7 text-[#f3f5fa] transition-transform duration-300 ease-[cubic-bezier(0.76,0,0.24,1)] will-change-transform sm:pb-8 sm:pt-8 ${
+        slidingUp ? "-translate-y-full pointer-events-none" : "translate-y-0"
+      }`}
     >
       <div className="flex items-center justify-between gap-3 text-[10px] font-medium uppercase tracking-[0.12em] text-[#f3f5fa]/65 sm:text-[11px]">
         <span>MANVOR ATELIER</span>
@@ -92,8 +105,11 @@ export function Preloader({ onComplete }: PreloaderProps) {
           <div className="text-[10px] font-medium uppercase tracking-[0.12em] text-[#f3f5fa]/65 sm:text-[11px]">
             NOIR · DUSK · BLOODLINE
           </div>
-          <div className="font-display text-[32px] font-extrabold leading-none tabular-nums sm:text-[44px]">
-            {pct}
+          <div
+            ref={pctRef}
+            className="font-display text-[32px] font-extrabold leading-none tabular-nums sm:text-[44px]"
+          >
+            0
           </div>
         </div>
         <div className="h-px w-full bg-[#f3f5fa]/22">

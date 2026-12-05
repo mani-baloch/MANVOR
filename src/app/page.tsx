@@ -1,8 +1,9 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import dynamic from "next/dynamic";
 import { COLORWAYS, Colorway } from "@/data/jacket";
+import { Preloader } from "@/components/Preloader";
 import { Navbar } from "@/components/Navbar";
 import { HeroGlassScene } from "@/components/HeroGlassScene";
 import { ProductConfigurator } from "@/components/ProductConfigurator";
@@ -21,6 +22,7 @@ const SizeGuideDialog = dynamic(
 );
 
 export default function HomePage() {
+  const [ready, setReady] = useState(false);
   const [activeIndex, setActiveIndex] = useState(0);
   const [cart, setCart] = useState<CartItem[]>([]);
   const [cartOpen, setCartOpen] = useState(false);
@@ -67,6 +69,10 @@ export default function HomePage() {
 
   const activeColorway = COLORWAYS[activeIndex] || COLORWAYS[0];
 
+  const handlePreloaderComplete = useCallback(() => {
+    setReady(true);
+  }, []);
+
   const handleAddToBag = (colorway: Colorway, size: string) => {
     setCart((prev) => {
       const existing = prev.find(
@@ -105,14 +111,16 @@ export default function HomePage() {
 
   return (
     <main className="relative min-h-screen bg-[#05070c] text-[#f3f5fa]">
+      <Preloader onComplete={handlePreloaderComplete} />
+
       <Navbar
-        ready
+        ready={ready}
         cartCount={totalCount}
         onOpenCart={openCart}
       />
 
       <HeroGlassScene
-        ready
+        ready={ready}
         activeColorway={activeColorway}
         activeIndex={activeIndex}
         onSelectIndex={setActiveIndex}
