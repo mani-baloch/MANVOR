@@ -63,8 +63,8 @@ export const COLORWAYS: Colorway[] = [
   {
     id: "noir",
     lookNumber: "01",
-    name: "Noir Jacket",
-    title: "MANVOR NOIR JACKET",
+    name: "Black Faux Leather Jacket",
+    title: "BLACK FAUX LEATHER JACKET",
     tagline: "The one you grab on the way out.",
     colorName: "Obsidian Grain",
     swatchHex: "#151821",
@@ -157,8 +157,8 @@ export const COLORWAYS: Colorway[] = [
   {
     id: "dusk",
     lookNumber: "02",
-    name: "Dusk Jacket",
-    title: "MANVOR DUSK JACKET",
+    name: "Brown Faux Leather Jacket",
+    title: "BROWN FAUX LEATHER JACKET",
     tagline: "Made for the last light.",
     colorName: "Dark Espresso",
     swatchHex: "#31201a",
@@ -251,8 +251,8 @@ export const COLORWAYS: Colorway[] = [
   {
     id: "bloodline",
     lookNumber: "03",
-    name: "Bloodline Jacket",
-    title: "MANVOR BLOODLINE JACKET",
+    name: "Burgundy Faux Leather Jacket",
+    title: "BURGUNDY FAUX LEATHER JACKET",
     tagline: "Some things run deeper.",
     colorName: "Oxblood Matte",
     swatchHex: "#441c24",

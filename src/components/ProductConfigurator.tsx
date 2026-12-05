@@ -156,7 +156,7 @@ export function ProductConfigurator({
                       LOOK {cw.lookNumber}
                     </div>
                     <div className="truncate text-[10px] font-bold text-[#f3f5fa] sm:text-[11.5px]">
-                      {cw.id.toUpperCase()}
+                      {cw.name.split(" ")[0].toUpperCase()}
                     </div>
                   </div>
                 </TabsTrigger>
