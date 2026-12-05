@@ -41,8 +41,8 @@ export function Preloader({ onComplete }: PreloaderProps) {
       exitTimer = window.setTimeout(finishExit, 340);
     };
 
-    const safetyTimer = window.setTimeout(finishExit, 1400);
-    const durationMs = 780;
+    const safetyTimer = window.setTimeout(finishExit, 2650);
+    const durationMs = 2000;
     const startTime = performance.now();
 
     const tick = (now: number) => {
