@@ -94,8 +94,8 @@ export function CartSheet({
   const [notes, setNotes] = useState("");
 
   const [paymentChoice, setPaymentChoice] = useState<
-    "safepay" | "online_transfer" | "cod"
-  >("online_transfer");
+    "safepay" | "online_transfer" | "cod" | null
+  >(null);
   const [transactionRef, setTransactionRef] = useState("");
   const [paymentProof, setPaymentProof] = useState<string>("");
   const [proofName, setProofName] = useState<string>("");
@@ -123,9 +123,6 @@ export function CartSheet({
       .then((cfg: PaymentConfig) => {
         if (!active) return;
         setPaymentConfig(cfg);
-        if (cfg.safepayEnabled) {
-          setPaymentChoice("safepay");
-        }
       })
       .catch(() => {
         // Keep safe defaults
@@ -194,6 +191,10 @@ export function CartSheet({
   const handlePlaceOrder = async (e: React.FormEvent) => {
     e.preventDefault();
     setErrorMsg(null);
+    if (!paymentChoice) {
+      setErrorMsg("Please select a payment method first.");
+      return;
+    }
     setSubmitting(true);
 
     try {
@@ -253,6 +254,7 @@ export function CartSheet({
       setTransactionRef("");
       setPaymentProof("");
       setProofName("");
+      setPaymentChoice(null);
       setStep("confirmed");
     } catch {
       setErrorMsg("Network error. Please check your connection and try again.");
@@ -464,34 +466,54 @@ export function CartSheet({
                 </div>
 
                 {/* Payment Method Selector */}
-                <div className="space-y-2.5 pt-1">
-                  <div className="text-[11px] font-medium uppercase tracking-[0.08em] text-[#f3f5fa]/68">
-                    Payment Method *
+                <div className="space-y-3 pt-1">
+                  <div className="flex items-center justify-between">
+                    <span className="text-[11px] font-bold uppercase tracking-[0.09em] text-[#f3f5fa]/85">
+                      Payment Method *
+                    </span>
+                    <span className="text-[10.5px] font-medium text-[#f3f5fa]/55">
+                      {paymentChoice ? "Selected" : "Tap an option below"}
+                    </span>
                   </div>
 
                   {paymentConfig.safepayEnabled && (
                     <button
                       type="button"
-                      onClick={() => setPaymentChoice("safepay")}
+                      onClick={() => {
+                        setPaymentChoice("safepay");
+                        setErrorMsg(null);
+                      }}
                       className={cn(
-                        "flex w-full items-center justify-between rounded-[12px] border p-3.5 text-left transition-all cursor-pointer",
+                        "flex w-full items-center justify-between gap-3 rounded-[12px] border p-4 text-left transition-all cursor-pointer",
                         paymentChoice === "safepay"
-                          ? "border-[#f3f5fa] bg-[#f3f5fa]/[0.08]"
-                          : "border-[#f3f5fa]/16 bg-[#f3f5fa]/[0.02] hover:border-[#f3f5fa]/40"
+                          ? "border-[#f3f5fa] bg-[#f3f5fa]/[0.14] ring-1 ring-[#f3f5fa]/35"
+                          : "border-[#f3f5fa]/28 bg-[#f3f5fa]/[0.05] hover:border-[#f3f5fa]/55 hover:bg-[#f3f5fa]/[0.09]"
                       )}
                     >
                       <div className="flex items-center gap-3">
-                        <CreditCard className="size-4 text-[#f3f5fa]" />
+                        <span
+                          className={cn(
+                            "flex size-4 shrink-0 items-center justify-center rounded-full border",
+                            paymentChoice === "safepay"
+                              ? "border-[#f3f5fa] bg-[#f3f5fa]"
+                              : "border-[#f3f5fa]/45"
+                          )}
+                        >
+                          {paymentChoice === "safepay" && (
+                            <span className="size-1.5 rounded-full bg-[#05070c]" />
+                          )}
+                        </span>
+                        <CreditCard className="size-4 shrink-0 text-[#f3f5fa]" />
                         <div>
-                          <div className="text-xs font-bold text-[#f3f5fa]">
+                          <div className="text-[13px] font-bold text-[#f3f5fa]">
                             Pay Online (Card / Wallet / Safepay)
                           </div>
-                          <div className="text-[11px] text-[#f3f5fa]/60">
+                          <div className="text-[11.5px] text-[#f3f5fa]/72">
                             Visa, Mastercard, Raast — Instant checkout
                           </div>
                         </div>
                       </div>
-                      <span className="rounded-full border border-emerald-400/35 bg-emerald-400/12 px-2 py-0.5 text-[10px] font-bold uppercase text-emerald-200">
+                      <span className="shrink-0 rounded-full border border-emerald-400/45 bg-emerald-400/18 px-2.5 py-0.5 text-[10px] font-bold uppercase text-emerald-200">
                         0 Fee
                       </span>
                     </button>
@@ -499,36 +521,51 @@ export function CartSheet({
 
                   <button
                     type="button"
-                    onClick={() => setPaymentChoice("online_transfer")}
+                    onClick={() => {
+                      setPaymentChoice("online_transfer");
+                      setErrorMsg(null);
+                    }}
                     className={cn(
-                      "flex w-full items-center justify-between rounded-[12px] border p-3.5 text-left transition-all cursor-pointer",
+                      "flex w-full items-center justify-between gap-3 rounded-[12px] border p-4 text-left transition-all cursor-pointer",
                       paymentChoice === "online_transfer"
-                        ? "border-[#f3f5fa] bg-[#f3f5fa]/[0.08]"
-                        : "border-[#f3f5fa]/16 bg-[#f3f5fa]/[0.02] hover:border-[#f3f5fa]/40"
+                        ? "border-[#f3f5fa] bg-[#f3f5fa]/[0.14] ring-1 ring-[#f3f5fa]/35"
+                        : "border-[#f3f5fa]/28 bg-[#f3f5fa]/[0.05] hover:border-[#f3f5fa]/55 hover:bg-[#f3f5fa]/[0.09]"
                     )}
                   >
                     <div className="flex items-center gap-3">
-                      <Smartphone className="size-4 text-[#f3f5fa]" />
+                      <span
+                        className={cn(
+                          "flex size-4 shrink-0 items-center justify-center rounded-full border",
+                          paymentChoice === "online_transfer"
+                            ? "border-[#f3f5fa] bg-[#f3f5fa]"
+                            : "border-[#f3f5fa]/45"
+                        )}
+                      >
+                        {paymentChoice === "online_transfer" && (
+                          <span className="size-1.5 rounded-full bg-[#05070c]" />
+                        )}
+                      </span>
+                      <Smartphone className="size-4 shrink-0 text-[#f3f5fa]" />
                       <div>
-                        <div className="text-xs font-bold text-[#f3f5fa]">
+                        <div className="text-[13px] font-bold text-[#f3f5fa]">
                           Online Transfer (JazzCash / Easypaisa)
                         </div>
-                        <div className="text-[11px] text-[#f3f5fa]/60">
+                        <div className="text-[11.5px] text-[#f3f5fa]/72">
                           No extra charges — pay {formatPKR(subtotal)}
                         </div>
                       </div>
                     </div>
-                    <span className="rounded-full border border-emerald-400/35 bg-emerald-400/12 px-2 py-0.5 text-[10px] font-bold uppercase text-emerald-200">
+                    <span className="shrink-0 rounded-full border border-emerald-400/45 bg-emerald-400/18 px-2.5 py-0.5 text-[10px] font-bold uppercase text-emerald-200">
                       0 Fee
                     </span>
                   </button>
 
                   {paymentChoice === "online_transfer" && (
-                    <div className="space-y-2.5 rounded-[12px] border border-[#f3f5fa]/18 bg-[#f3f5fa]/[0.03] p-3.5 text-xs">
+                    <div className="space-y-2.5 rounded-[12px] border border-[#f3f5fa]/22 bg-[#f3f5fa]/[0.05] p-3.5 text-xs">
                       <div className="text-[11px] font-bold uppercase tracking-[0.06em] text-[#f3f5fa]">
                         Transfer {formatPKR(subtotal)} to:
                       </div>
-                      <div className="space-y-1 text-[#f3f5fa]/78">
+                      <div className="space-y-1 text-[#f3f5fa]/82">
                         <div>
                           Account Title:{" "}
                           <strong className="text-[#f3f5fa]">
@@ -563,7 +600,7 @@ export function CartSheet({
                       <div>
                         <label
                           htmlFor="mv-tid"
-                          className="mb-1 block text-[10.5px] font-medium uppercase tracking-[0.08em] text-[#f3f5fa]/68"
+                          className="mb-1 block text-[10.5px] font-medium uppercase tracking-[0.08em] text-[#f3f5fa]/72"
                         >
                           Transaction ID (TID / Reference) *
                         </label>
@@ -582,7 +619,7 @@ export function CartSheet({
                       <div>
                         <label
                           htmlFor="mv-proof"
-                          className="mb-1 block text-[10.5px] font-medium uppercase tracking-[0.08em] text-[#f3f5fa]/68"
+                          className="mb-1 block text-[10.5px] font-medium uppercase tracking-[0.08em] text-[#f3f5fa]/72"
                         >
                           Payment Screenshot *
                         </label>
@@ -617,26 +654,41 @@ export function CartSheet({
 
                   <button
                     type="button"
-                    onClick={() => setPaymentChoice("cod")}
+                    onClick={() => {
+                      setPaymentChoice("cod");
+                      setErrorMsg(null);
+                    }}
                     className={cn(
-                      "flex w-full items-center justify-between rounded-[12px] border p-3.5 text-left transition-all cursor-pointer",
+                      "flex w-full items-center justify-between gap-3 rounded-[12px] border p-4 text-left transition-all cursor-pointer",
                       paymentChoice === "cod"
-                        ? "border-[#f3f5fa] bg-[#f3f5fa]/[0.08]"
-                        : "border-[#f3f5fa]/16 bg-[#f3f5fa]/[0.02] hover:border-[#f3f5fa]/40"
+                        ? "border-[#f3f5fa] bg-[#f3f5fa]/[0.14] ring-1 ring-[#f3f5fa]/35"
+                        : "border-[#f3f5fa]/28 bg-[#f3f5fa]/[0.05] hover:border-[#f3f5fa]/55 hover:bg-[#f3f5fa]/[0.09]"
                     )}
                   >
                     <div className="flex items-center gap-3">
-                      <Banknote className="size-4 text-[#f3f5fa]" />
+                      <span
+                        className={cn(
+                          "flex size-4 shrink-0 items-center justify-center rounded-full border",
+                          paymentChoice === "cod"
+                            ? "border-[#f3f5fa] bg-[#f3f5fa]"
+                            : "border-[#f3f5fa]/45"
+                        )}
+                      >
+                        {paymentChoice === "cod" && (
+                          <span className="size-1.5 rounded-full bg-[#05070c]" />
+                        )}
+                      </span>
+                      <Banknote className="size-4 shrink-0 text-[#f3f5fa]" />
                       <div>
-                        <div className="text-xs font-bold text-[#f3f5fa]">
+                        <div className="text-[13px] font-bold text-[#f3f5fa]">
                           Cash on Delivery (COD)
                         </div>
-                        <div className="text-[11px] text-[#f3f5fa]/60">
+                        <div className="text-[11.5px] text-[#f3f5fa]/72">
                           Pay cash at doorstep (+{formatPKR(COD_FEE_PKR)} fee)
                         </div>
                       </div>
                     </div>
-                    <span className="rounded-full border border-amber-400/35 bg-amber-400/12 px-2 py-0.5 text-[10px] font-bold uppercase text-amber-200 tabular-nums">
+                    <span className="shrink-0 rounded-full border border-amber-400/45 bg-amber-400/18 px-2.5 py-0.5 text-[10px] font-bold uppercase text-amber-200 tabular-nums">
                       +{formatPKR(COD_FEE_PKR)}
                     </span>
                   </button>
@@ -660,10 +712,18 @@ export function CartSheet({
                     <span
                       className={cn(
                         "tabular-nums font-medium",
-                        codFee > 0 ? "text-amber-200" : "text-emerald-200"
+                        !paymentChoice
+                          ? "text-[#f3f5fa]/55"
+                          : codFee > 0
+                            ? "text-amber-200"
+                            : "text-emerald-200"
                       )}
                     >
-                      {codFee > 0 ? `+${formatPKR(codFee)}` : "0 PKR"}
+                      {!paymentChoice
+                        ? "Select method"
+                        : codFee > 0
+                          ? `+${formatPKR(codFee)}`
+                          : "0 PKR"}
                     </span>
                   </div>
                   <div className="flex items-center justify-between pt-1 text-sm font-bold text-[#f3f5fa]">
@@ -695,7 +755,9 @@ export function CartSheet({
                         ? `Pay Online — ${formatPKR(totalPayable)}`
                         : paymentChoice === "online_transfer"
                           ? `Confirm Online Order — ${formatPKR(totalPayable)}`
-                          : `Place COD Order — ${formatPKR(totalPayable)}`}
+                          : paymentChoice === "cod"
+                            ? `Place COD Order — ${formatPKR(totalPayable)}`
+                            : `Select Payment Method — ${formatPKR(totalPayable)}`}
                     </span>
                   )}
                 </Button>
