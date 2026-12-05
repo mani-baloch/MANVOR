@@ -353,8 +353,8 @@ export function HeroGlassScene({
           )}
         </div>
 
-        {/* Action Row (bottom-anchored above MANVOR on mobile/tablet; centered on desktop) */}
-        <div className="mt-auto mb-5 grid grid-cols-1 items-end gap-3.5 sm:mb-6 sm:gap-5 md:my-auto md:mb-0 md:grid-cols-3 md:items-center md:gap-6 md:pt-8">
+        {/* Action Row (bottom-anchored above MANVOR across all screens so center stays clean) */}
+        <div className="mt-auto mb-4 grid grid-cols-1 items-end gap-3.5 sm:mb-5 sm:gap-5 md:mb-5 md:grid-cols-3 md:items-end md:gap-6">
           {/* Mobile 1-line tagline */}
           <p className="max-w-[280px] text-[13.5px] leading-[1.4] text-[#f3f5fa]/82 md:hidden">
             {activeColorway.tagline}
