@@ -1,0 +1,838 @@
+"use client";
+
+import { useCallback, useEffect, useRef, useState } from "react";
+import Link from "next/link";
+import {
+  ArrowLeft,
+  Bell,
+  BellOff,
+  CheckCircle2,
+  Clock,
+  Eye,
+  Lock,
+  LogOut,
+  MapPin,
+  MessageCircle,
+  Package,
+  Phone,
+  RefreshCw,
+  Search,
+  ShieldCheck,
+  Trash2,
+  XCircle,
+} from "lucide-react";
+import { formatPKR } from "@/data/jacket";
+import type { OrderRecord, OrderStatus } from "@/lib/whatsapp";
+import { cn } from "@/lib/utils";
+import { Button } from "@/components/ui/button";
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog";
+
+interface OrderSummary {
+  totalOrders: number;
+  pendingOrders: number;
+  confirmedOrders: number;
+  deliveredOrders: number;
+  totalRevenuePkr: number;
+}
+
+interface WhatsAppConfigInfo {
+  configured: boolean;
+  provider: "meta-cloud" | "textmebot" | "callmebot" | "none";
+  ownerNumber: string;
+}
+
+const STATUS_OPTIONS: { value: OrderStatus; label: string }[] = [
+  { value: "pending", label: "Pending" },
+  { value: "confirmed", label: "Confirmed" },
+  { value: "shipped", label: "Shipped" },
+  { value: "delivered", label: "Delivered" },
+  { value: "cancelled", label: "Cancelled" },
+];
+
+const STATUS_STYLES: Record<OrderStatus, string> = {
+  pending: "border-amber-400/35 bg-amber-400/12 text-amber-200",
+  confirmed: "border-sky-400/35 bg-sky-400/12 text-sky-200",
+  shipped: "border-violet-400/35 bg-violet-400/12 text-violet-200",
+  delivered: "border-emerald-400/35 bg-emerald-400/12 text-emerald-200",
+  cancelled: "border-red-400/35 bg-red-400/12 text-red-200",
+};
+
+function toWaPhone(raw: string): string {
+  const digits = raw.replace(/\D/g, "");
+  if (digits.startsWith("00")) return digits.slice(2);
+  if (digits.startsWith("0") && digits.length === 11) {
+    return `92${digits.slice(1)}`;
+  }
+  return digits;
+}
+
+function playNotificationChime() {
+  try {
+    const AudioCtx =
+      window.AudioContext ||
+      (window as unknown as { webkitAudioContext: typeof AudioContext })
+        .webkitAudioContext;
+    if (!AudioCtx) return;
+    const ctx = new AudioCtx();
+    const osc = ctx.createOscillator();
+    const gain = ctx.createGain();
+    osc.type = "sine";
+    osc.frequency.setValueAtTime(660, ctx.currentTime);
+    osc.frequency.setValueAtTime(880, ctx.currentTime + 0.11);
+    gain.gain.setValueAtTime(0.12, ctx.currentTime);
+    gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.35);
+    osc.connect(gain);
+    gain.connect(ctx.destination);
+    osc.start();
+    osc.stop(ctx.currentTime + 0.36);
+  } catch {
+    // Ignore audio errors if blocked before user gesture
+  }
+}
+
+export default function AdminPage() {
+  const [password, setPassword] = useState("");
+  const [authToken, setAuthToken] = useState<string | null>(null);
+  const [authError, setAuthError] = useState<string | null>(null);
+  const [loading, setLoading] = useState(false);
+
+  const [orders, setOrders] = useState<OrderRecord[]>([]);
+  const [summary, setSummary] = useState<OrderSummary>({
+    totalOrders: 0,
+    pendingOrders: 0,
+    confirmedOrders: 0,
+    deliveredOrders: 0,
+    totalRevenuePkr: 0,
+  });
+  const [waConfig, setWaConfig] = useState<WhatsAppConfigInfo | null>(null);
+
+  const [statusFilter, setStatusFilter] = useState<OrderStatus | "all">("all");
+  const [searchQuery, setSearchQuery] = useState("");
+  const [soundEnabled, setSoundEnabled] = useState(true);
+  const [lastUpdated, setLastUpdated] = useState<string>("");
+  const [proofPreviewUrl, setProofPreviewUrl] = useState<string | null>(null);
+  const [proofOrderId, setProofOrderId] = useState<string | null>(null);
+
+  const prevCountRef = useRef<number | null>(null);
+
+  const fetchOrders = useCallback(
+    async (token: string) => {
+      try {
+        const res = await fetch("/api/orders", {
+          headers: { "x-admin-password": token },
+          cache: "no-store",
+        });
+
+        if (res.status === 401) {
+          localStorage.removeItem("manvor_admin_key");
+          setAuthToken(null);
+          setAuthError("Invalid password. Please try again.");
+          return false;
+        }
+
+        const data = await res.json();
+        if (res.ok && data.ok) {
+          const incoming: OrderRecord[] = data.orders || [];
+          if (
+            prevCountRef.current !== null &&
+            incoming.length > prevCountRef.current &&
+            soundEnabled
+          ) {
+            playNotificationChime();
+          }
+          prevCountRef.current = incoming.length;
+
+          setOrders(incoming);
+          setSummary(data.summary);
+          setWaConfig(data.whatsappConfig);
+          setAuthToken(token);
+          setLastUpdated(
+            new Date().toLocaleTimeString("en-PK", {
+              hour: "2-digit",
+              minute: "2-digit",
+              second: "2-digit",
+            })
+          );
+          return true;
+        }
+      } catch {
+        // Keep current view on transient network drop
+      }
+      return false;
+    },
+    [soundEnabled]
+  );
+
+  // Restore saved password session & live poll every 8 seconds
+  useEffect(() => {
+    const saved = localStorage.getItem("manvor_admin_key");
+    const initialToken = authToken || saved;
+    if (!initialToken) return;
+
+    let cancelled = false;
+    const sync = async () => {
+      if (!cancelled) await fetchOrders(initialToken);
+    };
+
+    const initTimer = window.setTimeout(() => {
+      void sync();
+    }, 0);
+    const intervalId = window.setInterval(() => {
+      void sync();
+    }, 8000);
+
+    return () => {
+      cancelled = true;
+      window.clearTimeout(initTimer);
+      window.clearInterval(intervalId);
+    };
+  }, [authToken, fetchOrders]);
+
+  const handleLogin = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setAuthError(null);
+    const trimmed = password.trim();
+    if (!trimmed) return;
+    setLoading(true);
+    const ok = await fetchOrders(trimmed);
+    setLoading(false);
+    if (ok) {
+      localStorage.setItem("manvor_admin_key", trimmed);
+      setAuthToken(trimmed);
+      setPassword("");
+    }
+  };
+
+  const handleManualRefresh = async () => {
+    if (!authToken) return;
+    setLoading(true);
+    await fetchOrders(authToken);
+    setLoading(false);
+  };
+
+  const handleStatusChange = async (id: string, nextStatus: OrderStatus) => {
+    if (!authToken) return;
+    const res = await fetch(`/api/orders/${encodeURIComponent(id)}`, {
+      method: "PATCH",
+      headers: {
+        "Content-Type": "application/json",
+        "x-admin-password": authToken,
+      },
+      body: JSON.stringify({ status: nextStatus }),
+    });
+    if (res.ok) {
+      await fetchOrders(authToken);
+    }
+  };
+
+  const handleDelete = async (id: string) => {
+    if (!authToken) return;
+    const res = await fetch(`/api/orders/${encodeURIComponent(id)}`, {
+      method: "DELETE",
+      headers: { "x-admin-password": authToken },
+    });
+    if (res.ok) {
+      await fetchOrders(authToken);
+    }
+  };
+
+  const handlePaymentAction = async (
+    id: string,
+    paymentAction: "verify" | "reject"
+  ) => {
+    if (!authToken) return;
+    const res = await fetch(`/api/orders/${encodeURIComponent(id)}`, {
+      method: "PATCH",
+      headers: {
+        "Content-Type": "application/json",
+        "x-admin-password": authToken,
+      },
+      body: JSON.stringify({ paymentAction }),
+    });
+    if (res.ok) {
+      await fetchOrders(authToken);
+    }
+  };
+
+  const handleViewProof = async (id: string) => {
+    if (!authToken) return;
+    const res = await fetch(`/api/orders/${encodeURIComponent(id)}/proof`, {
+      headers: { "x-admin-password": authToken },
+    });
+    if (!res.ok) return;
+    const blob = await res.blob();
+    const url = URL.createObjectURL(blob);
+    setProofOrderId(id);
+    setProofPreviewUrl(url);
+  };
+
+  const filteredOrders = orders.filter((order) => {
+    const matchesStatus =
+      statusFilter === "all" || order.status === statusFilter;
+    const q = searchQuery.trim().toLowerCase();
+    const matchesSearch =
+      !q ||
+      order.id.toLowerCase().includes(q) ||
+      order.customer.fullName.toLowerCase().includes(q) ||
+      order.customer.phone.toLowerCase().includes(q) ||
+      order.customer.city.toLowerCase().includes(q);
+    return matchesStatus && matchesSearch;
+  });
+
+  if (!authToken) {
+    return (
+      <main className="flex min-h-screen items-center justify-center bg-[#05070c] px-4 text-[#f3f5fa]">
+        <div className="w-full max-w-sm rounded-[18px] border border-[#f3f5fa]/16 bg-[#0a0d16] p-6 sm:p-7">
+          <div className="flex items-center justify-between text-[11px] font-medium uppercase tracking-[0.12em] text-[#f3f5fa]/60">
+            <span>MANVOR ATELIER</span>
+            <Lock className="size-3.5" />
+          </div>
+          <h1 className="font-display mt-3 text-xl font-extrabold uppercase tracking-[0.02em]">
+            Admin Panel
+          </h1>
+          <p className="mt-1.5 text-xs leading-relaxed text-[#f3f5fa]/64">
+            Enter your admin password to view incoming jacket orders and live
+            totals.
+          </p>
+
+          <form onSubmit={handleLogin} className="mt-5 space-y-4">
+            <div>
+              <label
+                htmlFor="admin-pw"
+                className="mb-1.5 block text-[11px] font-medium uppercase tracking-[0.08em] text-[#f3f5fa]/68"
+              >
+                Admin Password
+              </label>
+              <input
+                id="admin-pw"
+                type="password"
+                required
+                value={password}
+                onChange={(e) => setPassword(e.target.value)}
+                placeholder="Enter password"
+                className="h-11 w-full rounded-[10px] border border-[#f3f5fa]/18 bg-[#f3f5fa]/[0.04] px-3.5 text-sm text-[#f3f5fa] placeholder:text-[#f3f5fa]/35 focus:border-[#f3f5fa]/60 focus:outline-none"
+              />
+            </div>
+
+            {authError && (
+              <p className="rounded-[10px] border border-red-400/35 bg-red-500/10 px-3 py-2 text-xs text-red-200">
+                {authError}
+              </p>
+            )}
+
+            <Button type="submit" disabled={loading} className="h-11 w-full">
+              {loading ? "Checking..." : "Open Orders Dashboard"}
+            </Button>
+          </form>
+
+          <div className="mt-5 border-t border-[#f3f5fa]/14 pt-4 text-center">
+            <Link
+              href="/"
+              className="inline-flex items-center gap-1.5 text-xs text-[#f3f5fa]/65 hover:text-[#f3f5fa]"
+            >
+              <ArrowLeft className="size-3.5" />
+              <span>Back to MANVOR store</span>
+            </Link>
+          </div>
+        </div>
+      </main>
+    );
+  }
+
+  return (
+    <main className="min-h-screen bg-[#05070c] px-4 py-6 text-[#f3f5fa] sm:px-8 sm:py-8">
+      <div className="mx-auto max-w-6xl">
+        {/* Top Bar */}
+        <header className="flex flex-col gap-4 border-b border-[#f3f5fa]/16 pb-5 sm:flex-row sm:items-center sm:justify-between">
+          <div>
+            <div className="flex items-center gap-3">
+              <Link
+                href="/"
+                className="font-display text-lg font-extrabold uppercase tracking-[0.02em]"
+              >
+                MANVOR
+              </Link>
+              <span className="rounded-full border border-[#f3f5fa]/20 px-2.5 py-0.5 text-[10px] font-bold uppercase tracking-[0.12em] text-[#f3f5fa]/75">
+                Orders Admin
+              </span>
+            </div>
+            <p className="mt-1 text-xs text-[#f3f5fa]/60">
+              Live order feed · Auto-refreshes every 8s
+              {lastUpdated ? ` · Last sync ${lastUpdated}` : ""}
+            </p>
+          </div>
+
+          <div className="flex flex-wrap items-center gap-2">
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
+              onClick={() => setSoundEnabled((s) => !s)}
+              className="gap-1.5"
+            >
+              {soundEnabled ? (
+                <Bell className="size-3.5" />
+              ) : (
+                <BellOff className="size-3.5" />
+              )}
+              <span>{soundEnabled ? "Chime On" : "Chime Off"}</span>
+            </Button>
+
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
+              onClick={handleManualRefresh}
+              className="gap-1.5"
+            >
+              <RefreshCw
+                className={cn("size-3.5", loading && "animate-spin")}
+              />
+              <span>Refresh</span>
+            </Button>
+
+            <Button
+              type="button"
+              variant="ghost"
+              size="sm"
+              onClick={() => {
+                localStorage.removeItem("manvor_admin_key");
+                setAuthToken(null);
+              }}
+              className="gap-1.5 text-[#f3f5fa]/70"
+            >
+              <LogOut className="size-3.5" />
+              <span>Logout</span>
+            </Button>
+          </div>
+        </header>
+
+        {/* Summary Stats */}
+        <section className="mt-6 grid grid-cols-2 gap-3 sm:grid-cols-4 sm:gap-4">
+          <div className="rounded-[14px] border border-[#f3f5fa]/16 bg-[#0a0d16] p-4 sm:p-5">
+            <div className="text-[10.5px] font-medium uppercase tracking-[0.1em] text-[#f3f5fa]/60">
+              Total Orders
+            </div>
+            <div className="font-display mt-2 text-2xl font-light tabular-nums sm:text-3xl">
+              {summary.totalOrders}
+            </div>
+          </div>
+
+          <div className="rounded-[14px] border border-[#f3f5fa]/16 bg-[#0a0d16] p-4 sm:p-5">
+            <div className="text-[10.5px] font-medium uppercase tracking-[0.1em] text-amber-200/80">
+              Pending
+            </div>
+            <div className="font-display mt-2 text-2xl font-light tabular-nums text-amber-200 sm:text-3xl">
+              {summary.pendingOrders}
+            </div>
+          </div>
+
+          <div className="rounded-[14px] border border-[#f3f5fa]/16 bg-[#0a0d16] p-4 sm:p-5">
+            <div className="text-[10.5px] font-medium uppercase tracking-[0.1em] text-[#f3f5fa]/60">
+              Active / Delivered
+            </div>
+            <div className="font-display mt-2 text-2xl font-light tabular-nums sm:text-3xl">
+              {summary.confirmedOrders + summary.deliveredOrders}
+            </div>
+          </div>
+
+          <div className="rounded-[14px] border border-[#f3f5fa]/16 bg-[#0a0d16] p-4 sm:p-5">
+            <div className="text-[10.5px] font-medium uppercase tracking-[0.1em] text-[#f3f5fa]/60">
+              Total Revenue
+            </div>
+            <div className="font-display mt-2 text-xl font-light tabular-nums sm:text-2xl">
+              {formatPKR(summary.totalRevenuePkr)}
+            </div>
+          </div>
+        </section>
+
+        {/* WhatsApp Auto-Notification Status Banner */}
+        {waConfig && (
+          <div
+            className={cn(
+              "mt-4 flex flex-col justify-between gap-3 rounded-[14px] border p-4 text-xs sm:flex-row sm:items-center",
+              waConfig.configured
+                ? "border-emerald-400/25 bg-emerald-500/8 text-emerald-100"
+                : "border-amber-400/25 bg-amber-500/8 text-amber-100"
+            )}
+          >
+            <div className="flex items-start gap-2.5 sm:items-center">
+              {waConfig.configured ? (
+                <CheckCircle2 className="mt-0.5 size-4 shrink-0 text-emerald-300 sm:mt-0" />
+              ) : (
+                <Clock className="mt-0.5 size-4 shrink-0 text-amber-300 sm:mt-0" />
+              )}
+              <div>
+                {waConfig.configured ? (
+                  <span>
+                    Auto-WhatsApp active via{" "}
+                    <strong className="uppercase">{waConfig.provider}</strong>{" "}
+                    to{" "}
+                    <strong className="tabular-nums">
+                      +{waConfig.ownerNumber}
+                    </strong>
+                    .
+                  </span>
+                ) : (
+                  <span>
+                    All orders appear here instantly. To also receive automatic
+                    background WhatsApp pings on{" "}
+                    <strong>+{waConfig.ownerNumber || "923354277865"}</strong>,
+                    add <code>TEXTMEBOT_API_KEY</code> (from{" "}
+                    <a
+                      href="https://textmebot.com"
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="underline"
+                    >
+                      textmebot.com
+                    </a>
+                    ) or <code>WHATSAPP_CLOUD_TOKEN</code> in{" "}
+                    <code>.env.local</code>.
+                  </span>
+                )}
+              </div>
+            </div>
+          </div>
+        )}
+
+        {/* Filter & Search Bar */}
+        <section className="mt-6 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+          <div className="flex flex-wrap gap-1.5">
+            <button
+              type="button"
+              onClick={() => setStatusFilter("all")}
+              className={cn(
+                "rounded-full border px-3.5 py-1.5 text-xs font-medium transition-colors cursor-pointer",
+                statusFilter === "all"
+                  ? "border-[#f3f5fa] bg-[#f3f5fa] text-[#05070c]"
+                  : "border-[#f3f5fa]/18 text-[#f3f5fa]/75 hover:border-[#f3f5fa]/45"
+              )}
+            >
+              All ({orders.length})
+            </button>
+            {STATUS_OPTIONS.map((st) => (
+              <button
+                key={st.value}
+                type="button"
+                onClick={() => setStatusFilter(st.value)}
+                className={cn(
+                  "rounded-full border px-3.5 py-1.5 text-xs font-medium transition-colors cursor-pointer",
+                  statusFilter === st.value
+                    ? "border-[#f3f5fa] bg-[#f3f5fa] text-[#05070c]"
+                    : "border-[#f3f5fa]/18 text-[#f3f5fa]/75 hover:border-[#f3f5fa]/45"
+                )}
+              >
+                {st.label}
+              </button>
+            ))}
+          </div>
+
+          <div className="relative w-full sm:w-72">
+            <Search className="pointer-events-none absolute left-3.5 top-1/2 size-3.5 -translate-y-1/2 text-[#f3f5fa]/45" />
+            <input
+              type="text"
+              value={searchQuery}
+              onChange={(e) => setSearchQuery(e.target.value)}
+              placeholder="Search ID, name, city, phone..."
+              className="h-10 w-full rounded-full border border-[#f3f5fa]/18 bg-[#0a0d16] pl-9 pr-4 text-xs text-[#f3f5fa] placeholder:text-[#f3f5fa]/40 focus:border-[#f3f5fa]/50 focus:outline-none"
+            />
+          </div>
+        </section>
+
+        {/* Orders List */}
+        <section className="mt-5 space-y-4">
+          {filteredOrders.length === 0 ? (
+            <div className="flex flex-col items-center justify-center rounded-[16px] border border-[#f3f5fa]/14 bg-[#0a0d16] py-16 text-center">
+              <Package
+                className="size-9 text-[#f3f5fa]/35"
+                strokeWidth={1.4}
+              />
+              <p className="mt-3 text-sm text-[#f3f5fa]/65">
+                {orders.length === 0
+                  ? "No orders received yet. New customer orders will appear here automatically."
+                  : "No orders match the selected filter."}
+              </p>
+            </div>
+          ) : (
+            filteredOrders.map((order) => {
+              const customerWa = toWaPhone(order.customer.phone);
+              const confirmMsg = encodeURIComponent(
+                `Assalam-o-Alaikum ${order.customer.fullName}, thank you for ordering from MANVOR! Your order ${order.id} (${formatPKR(
+                  order.totalPkr ?? order.subtotalPkr
+                )} · ${order.paymentMethod}) has been received.`
+              );
+              return (
+                <article
+                  key={order.id}
+                  className="rounded-[16px] border border-[#f3f5fa]/16 bg-[#0a0d16] p-4 sm:p-6"
+                >
+                  {/* Card Header */}
+                  <div className="flex flex-col gap-3 border-b border-[#f3f5fa]/12 pb-4 sm:flex-row sm:items-center sm:justify-between">
+                    <div className="flex flex-wrap items-center gap-2.5">
+                      <span className="font-display text-sm font-bold tracking-[0.04em]">
+                        {order.id}
+                      </span>
+                      <span
+                        className={cn(
+                          "rounded-full border px-2.5 py-0.5 text-[10px] font-bold uppercase tracking-[0.1em]",
+                          STATUS_STYLES[order.status]
+                        )}
+                      >
+                        {order.status}
+                      </span>
+                      <span
+                        className={cn(
+                          "rounded-full border px-2.5 py-0.5 text-[10px] font-medium uppercase tracking-[0.08em]",
+                          order.customerDecision === "confirmed"
+                            ? "border-emerald-400/35 bg-emerald-400/10 text-emerald-200"
+                            : order.customerDecision === "cancelled"
+                              ? "border-red-400/35 bg-red-400/10 text-red-200"
+                              : "border-[#f3f5fa]/18 text-[#f3f5fa]/60"
+                        )}
+                      >
+                        {order.customerDecision === "confirmed"
+                          ? "Customer Confirmed"
+                          : order.customerDecision === "cancelled"
+                            ? "Customer Cancelled"
+                            : "Awaiting Customer"}
+                      </span>
+                      <span className="text-xs text-[#f3f5fa]/55">
+                        {new Date(order.createdAt).toLocaleString("en-PK", {
+                          dateStyle: "medium",
+                          timeStyle: "short",
+                        })}
+                      </span>
+                    </div>
+
+                    <div className="flex items-center gap-2">
+                      <select
+                        aria-label={`Update status for ${order.id}`}
+                        value={order.status}
+                        onChange={(e) =>
+                          handleStatusChange(
+                            order.id,
+                            e.target.value as OrderStatus
+                          )
+                        }
+                        className="h-9 rounded-full border border-[#f3f5fa]/22 bg-[#05070c] px-3 text-xs font-medium text-[#f3f5fa] focus:border-[#f3f5fa]/60 focus:outline-none cursor-pointer"
+                      >
+                        {STATUS_OPTIONS.map((opt) => (
+                          <option key={opt.value} value={opt.value}>
+                            {opt.label}
+                          </option>
+                        ))}
+                      </select>
+
+                      <button
+                        type="button"
+                        onClick={() => handleDelete(order.id)}
+                        aria-label={`Delete order ${order.id}`}
+                        className="flex size-9 items-center justify-center rounded-full border border-[#f3f5fa]/16 text-[#f3f5fa]/50 transition-colors hover:border-red-400/50 hover:text-red-300 cursor-pointer"
+                      >
+                        <Trash2 className="size-3.5" />
+                      </button>
+                    </div>
+                  </div>
+
+                  {/* Customer + Items Split */}
+                  <div className="mt-4 grid grid-cols-1 gap-5 md:grid-cols-2">
+                    <div className="space-y-2 text-xs">
+                      <div className="text-[10.5px] font-medium uppercase tracking-[0.1em] text-[#f3f5fa]/50">
+                        Customer &amp; Delivery Address
+                      </div>
+                      <div className="text-sm font-bold text-[#f3f5fa]">
+                        {order.customer.fullName}
+                      </div>
+                      <div className="flex items-center gap-2 text-[#f3f5fa]/80">
+                        <Phone className="size-3.5 text-[#f3f5fa]/50" />
+                        <a
+                          href={`tel:${order.customer.phone}`}
+                          className="underline underline-offset-4 hover:text-white"
+                        >
+                          {order.customer.phone}
+                        </a>
+                      </div>
+                      <div className="flex items-start gap-2 text-[#f3f5fa]/80">
+                        <MapPin className="mt-0.5 size-3.5 shrink-0 text-[#f3f5fa]/50" />
+                        <span>
+                          {order.customer.address},{" "}
+                          <strong className="text-[#f3f5fa]">
+                            {order.customer.city}
+                          </strong>
+                        </span>
+                      </div>
+                      {order.customer.notes && (
+                        <div className="rounded-[8px] border border-[#f3f5fa]/12 bg-[#f3f5fa]/[0.03] px-3 py-2 text-[#f3f5fa]/70">
+                          Note: {order.customer.notes}
+                        </div>
+                      )}
+                    </div>
+
+                    <div className="flex flex-col justify-between space-y-3">
+                      <div className="space-y-2">
+                        <div className="flex flex-wrap items-center justify-between gap-2 text-[10.5px] font-medium uppercase tracking-[0.1em] text-[#f3f5fa]/50">
+                          <span>Jacket Items ({order.paymentMethod})</span>
+                          <span
+                            className={cn(
+                              "rounded-full border px-2 py-0.5 text-[9.5px] font-bold uppercase",
+                              order.paymentStatus === "paid"
+                                ? "border-emerald-400/35 bg-emerald-400/12 text-emerald-200"
+                                : order.paymentStatus === "pending_verification"
+                                  ? "border-sky-400/35 bg-sky-400/12 text-sky-200"
+                                  : order.paymentStatus === "failed"
+                                    ? "border-red-400/35 bg-red-400/12 text-red-200"
+                                    : "border-amber-400/35 bg-amber-400/12 text-amber-200"
+                            )}
+                          >
+                            {order.paymentStatus.replace("_", " ")}
+                          </span>
+                        </div>
+                        {order.items.map((item, idx) => (
+                          <div
+                            key={idx}
+                            className="flex items-center justify-between rounded-[10px] border border-[#f3f5fa]/12 bg-[#f3f5fa]/[0.025] px-3 py-2 text-xs"
+                          >
+                            <div>
+                              <div className="font-medium text-[#f3f5fa]">
+                                {item.title}
+                              </div>
+                              <div className="text-[#f3f5fa]/60">
+                                {item.colorName} · Size {item.size} ×{" "}
+                                {item.quantity}
+                              </div>
+                            </div>
+                            <span className="font-bold tabular-nums">
+                              {formatPKR(item.lineTotalPkr)}
+                            </span>
+                          </div>
+                        ))}
+                        {order.codFeePkr > 0 && (
+                          <div className="flex items-center justify-between px-1 text-xs text-amber-200/85">
+                            <span>COD Extra Charge</span>
+                            <span className="font-bold tabular-nums">
+                              +{formatPKR(order.codFeePkr)}
+                            </span>
+                          </div>
+                        )}
+                        {order.transactionRef && (
+                          <div className="space-y-2 rounded-[10px] border border-sky-400/25 bg-sky-400/10 p-3 text-xs text-sky-100">
+                            <div className="flex flex-wrap items-center justify-between gap-2">
+                              <span>
+                                TID:{" "}
+                                <strong className="tabular-nums">
+                                  {order.transactionRef}
+                                </strong>
+                              </span>
+                              {order.hasPaymentProof && (
+                                <button
+                                  type="button"
+                                  onClick={() => handleViewProof(order.id)}
+                                  className="inline-flex items-center gap-1.5 rounded-full border border-sky-300/35 bg-sky-400/15 px-2.5 py-1 text-[10.5px] font-bold uppercase tracking-[0.06em] text-sky-100 hover:bg-sky-400/25 cursor-pointer"
+                                >
+                                  <Eye className="size-3" />
+                                  <span>View Receipt</span>
+                                </button>
+                              )}
+                            </div>
+
+                            {order.paymentStatus === "pending_verification" && (
+                              <div className="flex flex-wrap gap-2 pt-1">
+                                <button
+                                  type="button"
+                                  onClick={() =>
+                                    handlePaymentAction(order.id, "verify")
+                                  }
+                                  className="inline-flex items-center gap-1.5 rounded-full bg-emerald-500 px-3 py-1 text-[11px] font-bold text-black hover:bg-emerald-400 cursor-pointer"
+                                >
+                                  <ShieldCheck className="size-3.5" />
+                                  <span>Verify &amp; Confirm</span>
+                                </button>
+                                <button
+                                  type="button"
+                                  onClick={() =>
+                                    handlePaymentAction(order.id, "reject")
+                                  }
+                                  className="inline-flex items-center gap-1.5 rounded-full border border-red-400/45 bg-red-500/20 px-3 py-1 text-[11px] font-bold text-red-100 hover:bg-red-500/35 cursor-pointer"
+                                >
+                                  <XCircle className="size-3.5" />
+                                  <span>Reject Fake TID</span>
+                                </button>
+                              </div>
+                            )}
+                          </div>
+                        )}
+                      </div>
+
+                      <div className="flex flex-wrap items-center justify-between gap-3 border-t border-[#f3f5fa]/12 pt-3">
+                        <div>
+                          <span className="text-xs text-[#f3f5fa]/60">
+                            Total ({order.paymentMethod}):{" "}
+                          </span>
+                          <span className="text-base font-bold tabular-nums">
+                            {formatPKR(order.totalPkr ?? order.subtotalPkr)}
+                          </span>
+                        </div>
+
+                        {customerWa && (
+                          <Button asChild variant="outline" size="sm">
+                            <a
+                              href={`https://wa.me/${customerWa}?text=${confirmMsg}`}
+                              target="_blank"
+                              rel="noopener noreferrer"
+                              className="gap-1.5"
+                            >
+                              <MessageCircle className="size-3.5" />
+                              <span>WhatsApp Customer</span>
+                            </a>
+                          </Button>
+                        )}
+                      </div>
+                    </div>
+                  </div>
+                </article>
+              );
+            })
+          )}
+        </section>
+      </div>
+
+      {/* Receipt Proof Viewer Dialog */}
+      <Dialog
+        open={Boolean(proofPreviewUrl)}
+        onOpenChange={(open) => {
+          if (!open && proofPreviewUrl) {
+            URL.revokeObjectURL(proofPreviewUrl);
+            setProofPreviewUrl(null);
+            setProofOrderId(null);
+          }
+        }}
+      >
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle>Payment Receipt — {proofOrderId}</DialogTitle>
+            <DialogDescription>
+              Verify amount and Transaction ID in your JazzCash / Easypaisa app
+              before approving.
+            </DialogDescription>
+          </DialogHeader>
+          {proofPreviewUrl && (
+            <div className="overflow-hidden rounded-[12px] border border-[#f3f5fa]/16 bg-[#05070c]">
+              <img
+                src={proofPreviewUrl}
+                alt={`Payment receipt for ${proofOrderId}`}
+                className="max-h-[70vh] w-full object-contain"
+              />
+            </div>
+          )}
+        </DialogContent>
+      </Dialog>
+    </main>
+  );
+}
