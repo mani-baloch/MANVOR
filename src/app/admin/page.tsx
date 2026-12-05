@@ -6,23 +6,25 @@ import {
   ArrowLeft,
   Bell,
   BellOff,
+  Check,
   CheckCircle2,
   Clock,
+  Copy,
   Eye,
   Lock,
   LogOut,
   MapPin,
-  MessageCircle,
   Package,
   Phone,
   RefreshCw,
   Search,
+  Send,
   ShieldCheck,
   Trash2,
   XCircle,
 } from "lucide-react";
 import { formatPKR } from "@/data/jacket";
-import type { OrderRecord, OrderStatus } from "@/lib/whatsapp";
+import type { OrderRecord, OrderStatus } from "@/lib/orders-types";
 import { cn } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
 import {
@@ -41,10 +43,10 @@ interface OrderSummary {
   totalRevenuePkr: number;
 }
 
-interface WhatsAppConfigInfo {
+interface NtfyConfigInfo {
   configured: boolean;
-  provider: "meta-cloud" | "textmebot" | "callmebot" | "none";
-  ownerNumber: string;
+  topic: string;
+  serverUrl: string;
 }
 
 interface StorageStatusInfo {
@@ -67,15 +69,6 @@ const STATUS_STYLES: Record<OrderStatus, string> = {
   delivered: "border-emerald-400/35 bg-emerald-400/12 text-emerald-200",
   cancelled: "border-red-400/35 bg-red-400/12 text-red-200",
 };
-
-function toWaPhone(raw: string): string {
-  const digits = raw.replace(/\D/g, "");
-  if (digits.startsWith("00")) return digits.slice(2);
-  if (digits.startsWith("0") && digits.length === 11) {
-    return `92${digits.slice(1)}`;
-  }
-  return digits;
-}
 
 function playNotificationChime() {
   try {
@@ -115,10 +108,14 @@ export default function AdminPage() {
     deliveredOrders: 0,
     totalRevenuePkr: 0,
   });
-  const [waConfig, setWaConfig] = useState<WhatsAppConfigInfo | null>(null);
+  const [ntfyConfig, setNtfyConfig] = useState<NtfyConfigInfo | null>(null);
   const [storageStatus, setStorageStatus] = useState<StorageStatusInfo | null>(
     null
   );
+  const [testAlertState, setTestAlertState] = useState<
+    "idle" | "sending" | "sent" | "error"
+  >("idle");
+  const [topicCopied, setTopicCopied] = useState(false);
 
   const [statusFilter, setStatusFilter] = useState<OrderStatus | "all">("all");
   const [searchQuery, setSearchQuery] = useState("");
@@ -158,7 +155,7 @@ export default function AdminPage() {
 
           setOrders(incoming);
           setSummary(data.summary);
-          setWaConfig(data.whatsappConfig);
+          setNtfyConfig(data.ntfyConfig || null);
           setStorageStatus(data.storageStatus || null);
           setAuthToken(token);
           setLastUpdated(
@@ -279,6 +276,29 @@ export default function AdminPage() {
     const url = URL.createObjectURL(blob);
     setProofOrderId(id);
     setProofPreviewUrl(url);
+  };
+
+  const handleSendTestAlert = async () => {
+    if (!authToken) return;
+    setTestAlertState("sending");
+    try {
+      const res = await fetch("/api/ntfy/test", {
+        method: "POST",
+        headers: { "x-admin-password": authToken },
+      });
+      setTestAlertState(res.ok ? "sent" : "error");
+      window.setTimeout(() => setTestAlertState("idle"), 3000);
+    } catch {
+      setTestAlertState("error");
+      window.setTimeout(() => setTestAlertState("idle"), 3000);
+    }
+  };
+
+  const handleCopyTopic = () => {
+    if (!ntfyConfig?.topic) return;
+    void navigator.clipboard.writeText(ntfyConfig.topic);
+    setTopicCopied(true);
+    window.setTimeout(() => setTopicCopied(false), 2000);
   };
 
   const filteredOrders = orders.filter((order) => {
@@ -472,53 +492,80 @@ export default function AdminPage() {
           </div>
         )}
 
-        {/* WhatsApp Auto-Notification Status Banner */}
-        {waConfig && (
+        {/* ntfy Free Push Notification Banner */}
+        {ntfyConfig && (
           <div
             className={cn(
               "mt-4 flex flex-col justify-between gap-3 rounded-[14px] border p-4 text-xs sm:flex-row sm:items-center",
-              waConfig.configured
+              ntfyConfig.configured
                 ? "border-emerald-400/25 bg-emerald-500/8 text-emerald-100"
                 : "border-amber-400/25 bg-amber-500/8 text-amber-100"
             )}
           >
             <div className="flex items-start gap-2.5 sm:items-center">
-              {waConfig.configured ? (
+              {ntfyConfig.configured ? (
                 <CheckCircle2 className="mt-0.5 size-4 shrink-0 text-emerald-300 sm:mt-0" />
               ) : (
                 <Clock className="mt-0.5 size-4 shrink-0 text-amber-300 sm:mt-0" />
               )}
               <div>
-                {waConfig.configured ? (
+                {ntfyConfig.configured ? (
                   <span>
-                    Auto-WhatsApp active via{" "}
-                    <strong className="uppercase">{waConfig.provider}</strong>{" "}
-                    to{" "}
-                    <strong className="tabular-nums">
-                      +{waConfig.ownerNumber}
-                    </strong>
-                    .
+                    Free <strong>ntfy</strong> push notifications active.
+                    Subscribe in the <strong>ntfy</strong> mobile app to topic:{" "}
+                    <code className="rounded bg-black/40 px-1.5 py-0.5 font-bold text-white">
+                      {ntfyConfig.topic}
+                    </code>
                   </span>
                 ) : (
                   <span>
-                    All orders appear here instantly. To also receive automatic
-                    background WhatsApp pings on{" "}
-                    <strong>+{waConfig.ownerNumber || "923354277865"}</strong>,
-                    add <code>TEXTMEBOT_API_KEY</code> (from{" "}
-                    <a
-                      href="https://textmebot.com"
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      className="underline"
-                    >
-                      textmebot.com
-                    </a>
-                    ) or <code>WHATSAPP_CLOUD_TOKEN</code> in{" "}
-                    <code>.env.local</code>.
+                    To receive 100% free instant push notifications on your
+                    phone, add <code>NTFY_TOPIC</code> in Vercel Environment
+                    Variables (or <code>.env.local</code>) and subscribe in the{" "}
+                    <strong>ntfy</strong> app.
                   </span>
                 )}
               </div>
             </div>
+
+            {ntfyConfig.configured && (
+              <div className="flex shrink-0 flex-wrap items-center gap-2">
+                <button
+                  type="button"
+                  onClick={handleCopyTopic}
+                  className="inline-flex items-center gap-1.5 rounded-full border border-emerald-300/35 bg-emerald-400/12 px-3 py-1.5 text-[11px] font-bold text-emerald-100 hover:bg-emerald-400/20 cursor-pointer"
+                >
+                  {topicCopied ? (
+                    <>
+                      <Check className="size-3" />
+                      <span>Copied</span>
+                    </>
+                  ) : (
+                    <>
+                      <Copy className="size-3" />
+                      <span>Copy Topic</span>
+                    </>
+                  )}
+                </button>
+                <button
+                  type="button"
+                  onClick={handleSendTestAlert}
+                  disabled={testAlertState === "sending"}
+                  className="inline-flex items-center gap-1.5 rounded-full bg-emerald-400 px-3 py-1.5 text-[11px] font-bold text-black hover:bg-emerald-300 cursor-pointer disabled:opacity-60"
+                >
+                  <Send className="size-3" />
+                  <span>
+                    {testAlertState === "sending"
+                      ? "Sending..."
+                      : testAlertState === "sent"
+                        ? "Test Sent!"
+                        : testAlertState === "error"
+                          ? "Failed"
+                          : "Send Test Alert"}
+                  </span>
+                </button>
+              </div>
+            )}
           </div>
         )}
 
@@ -582,12 +629,6 @@ export default function AdminPage() {
             </div>
           ) : (
             filteredOrders.map((order) => {
-              const customerWa = toWaPhone(order.customer.phone);
-              const confirmMsg = encodeURIComponent(
-                `Assalam-o-Alaikum ${order.customer.fullName}, thank you for ordering from MANVOR! Your order ${order.id} (${formatPKR(
-                  order.totalPkr ?? order.subtotalPkr
-                )} · ${order.paymentMethod}) has been received.`
-              );
               return (
                 <article
                   key={order.id}
@@ -606,22 +647,6 @@ export default function AdminPage() {
                         )}
                       >
                         {order.status}
-                      </span>
-                      <span
-                        className={cn(
-                          "rounded-full border px-2.5 py-0.5 text-[10px] font-medium uppercase tracking-[0.08em]",
-                          order.customerDecision === "confirmed"
-                            ? "border-emerald-400/35 bg-emerald-400/10 text-emerald-200"
-                            : order.customerDecision === "cancelled"
-                              ? "border-red-400/35 bg-red-400/10 text-red-200"
-                              : "border-[#f3f5fa]/18 text-[#f3f5fa]/60"
-                        )}
-                      >
-                        {order.customerDecision === "confirmed"
-                          ? "Customer Confirmed"
-                          : order.customerDecision === "cancelled"
-                            ? "Customer Cancelled"
-                            : "Awaiting Customer"}
                       </span>
                       <span className="text-xs text-[#f3f5fa]/55">
                         {new Date(order.createdAt).toLocaleString("en-PK", {
@@ -800,19 +825,15 @@ export default function AdminPage() {
                           </span>
                         </div>
 
-                        {customerWa && (
-                          <Button asChild variant="outline" size="sm">
-                            <a
-                              href={`https://wa.me/${customerWa}?text=${confirmMsg}`}
-                              target="_blank"
-                              rel="noopener noreferrer"
-                              className="gap-1.5"
-                            >
-                              <MessageCircle className="size-3.5" />
-                              <span>WhatsApp Customer</span>
-                            </a>
-                          </Button>
-                        )}
+                        <Button asChild variant="outline" size="sm">
+                          <a
+                            href={`tel:${order.customer.phone}`}
+                            className="gap-1.5"
+                          >
+                            <Phone className="size-3.5" />
+                            <span>Call Customer</span>
+                          </a>
+                        </Button>
                       </div>
                     </div>
                   </div>

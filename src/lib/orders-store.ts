@@ -1,6 +1,6 @@
 import fs from "node:fs/promises";
 import path from "node:path";
-import { OrderRecord, OrderStatus } from "@/lib/whatsapp";
+import { OrderRecord, OrderStatus } from "@/lib/orders-types";
 
 const ORDERS_DIR = path.join(process.cwd(), "data");
 const ORDERS_FILE = path.join(ORDERS_DIR, "orders.json");
@@ -75,7 +75,6 @@ function normalizeOrders(parsed: unknown): OrderRecord[] {
         ? o.totalPkr
         : (o.subtotalPkr || 0) + (o.codFeePkr || 0),
     paymentStatus: o.paymentStatus || "cod_due",
-    customerDecision: o.customerDecision || "awaiting",
   }));
 }
 

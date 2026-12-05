@@ -51,7 +51,7 @@ export interface OrderConfirmation {
   customerName: string;
   city: string;
   paymentMethod: "COD" | "SAFEPAY" | "ONLINE_TRANSFER";
-  whatsappSent: boolean;
+  ntfySent: boolean;
 }
 
 interface PaymentConfig {
@@ -242,7 +242,7 @@ export function CartSheet({
         customerName: fullName.trim(),
         city: city.trim(),
         paymentMethod: data.paymentMethod || "COD",
-        whatsappSent: Boolean(data.whatsappSent),
+        ntfySent: Boolean(data.ntfySent),
       });
       onClearCart();
       setFullName("");
@@ -316,17 +316,10 @@ export function CartSheet({
               </p>
 
               <div className="mt-5 w-full rounded-[12px] border border-[#f3f5fa]/16 bg-[#f3f5fa]/[0.03] p-4 text-xs text-[#f3f5fa]/75">
-                {activeConfirmation.whatsappSent ? (
-                  <p>
-                    Order details were sent to MANVOR on WhatsApp, and a
-                    confirmation link is on its way to your WhatsApp.
-                  </p>
-                ) : (
-                  <p>
-                    Order saved on MANVOR backend. Our team will verify and
-                    confirm your dispatch shortly.
-                  </p>
-                )}
+                <p>
+                  Your order has been saved and MANVOR has been notified. Our
+                  team will confirm and dispatch your jacket shortly.
+                </p>
               </div>
 
               <div className="mt-5 w-full">
@@ -400,7 +393,7 @@ export function CartSheet({
                         htmlFor="mv-phone"
                         className="mb-1.5 block text-[11px] font-medium uppercase tracking-[0.08em] text-[#f3f5fa]/68"
                       >
-                        Phone / WhatsApp *
+                        Mobile Number *
                       </label>
                       <input
                         id="mv-phone"

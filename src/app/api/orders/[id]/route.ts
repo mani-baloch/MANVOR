@@ -1,10 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { isAdminAuthorized } from "@/lib/admin-auth";
 import { deleteOrder, updateOrder, updateOrderStatus } from "@/lib/orders-store";
-import {
-  OrderStatus,
-  sendCustomerPaymentStatusWhatsApp,
-} from "@/lib/whatsapp";
+import { OrderStatus } from "@/lib/orders-types";
 
 const VALID_STATUSES = new Set<OrderStatus>([
   "pending",
@@ -36,7 +33,6 @@ export async function PATCH(
     if (!updated) {
       return NextResponse.json({ error: "Order not found." }, { status: 404 });
     }
-    await sendCustomerPaymentStatusWhatsApp(updated, true);
     return NextResponse.json({ ok: true, order: updated });
   }
 
@@ -44,12 +40,10 @@ export async function PATCH(
     const updated = await updateOrder(id, {
       paymentStatus: "failed",
       status: "cancelled",
-      cancelReason: "Payment / TID could not be verified",
     });
     if (!updated) {
       return NextResponse.json({ error: "Order not found." }, { status: 404 });
     }
-    await sendCustomerPaymentStatusWhatsApp(updated, false);
     return NextResponse.json({ ok: true, order: updated });
   }
 

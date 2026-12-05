@@ -1,10 +1,7 @@
-import { after, NextRequest, NextResponse } from "next/server";
+import { NextRequest, NextResponse } from "next/server";
 import { findOrderById, updateOrder } from "@/lib/orders-store";
 import { verifySafepaySignature } from "@/lib/safepay";
-import {
-  sendCustomerOrderWhatsApp,
-  sendOwnerWhatsAppAlert,
-} from "@/lib/whatsapp";
+import { sendOrderNtfyAlert } from "@/lib/ntfy";
 
 async function processCallback(params: {
   orderId: string;
@@ -28,26 +25,14 @@ async function processCallback(params: {
     );
   }
 
-  // Idempotent update: avoid duplicate WhatsApp alerts if Safepay hits callback twice
   if (order.paymentStatus !== "paid") {
     const updatedOrder = await updateOrder(order.id, {
       paymentStatus: "paid",
       safepayTracker: tracker,
     });
     if (updatedOrder) {
-      const waResult = await sendOwnerWhatsAppAlert(updatedOrder);
-      await updateOrder(order.id, {
-        whatsappStatus: waResult.sent
-          ? "sent"
-          : waResult.error
-            ? "failed"
-            : "fallback",
-        whatsappProvider: waResult.provider,
-      });
-      after(async () => {
-        await new Promise((r) => setTimeout(r, 5500));
-        await sendCustomerOrderWhatsApp(updatedOrder, origin);
-      });
+      const ntfyRes = await sendOrderNtfyAlert(updatedOrder, origin);
+      await updateOrder(order.id, { ntfySent: ntfyRes.sent });
     }
   }
 

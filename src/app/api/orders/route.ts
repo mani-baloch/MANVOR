@@ -1,14 +1,11 @@
-import crypto from "node:crypto";
-import { after, NextRequest, NextResponse } from "next/server";
+import { NextRequest, NextResponse } from "next/server";
 import { COD_FEE_PKR, COLORWAYS, SIZES } from "@/data/jacket";
 import {
-  getActiveWhatsAppProvider,
   OrderLineItem,
   OrderPaymentMethod,
   OrderRecord,
-  sendCustomerOrderWhatsApp,
-  sendOwnerWhatsAppAlert,
-} from "@/lib/whatsapp";
+} from "@/lib/orders-types";
+import { getNtfyConfig, sendOrderNtfyAlert } from "@/lib/ntfy";
 import {
   findOrderByTransactionRef,
   getStorageStatus,
@@ -45,17 +42,13 @@ function generateOrderId(): string {
   return `MVR-${num}`;
 }
 
-function sleep(ms: number): Promise<void> {
-  return new Promise((resolve) => setTimeout(resolve, ms));
-}
-
 export async function GET(req: NextRequest) {
   if (!isAdminAuthorized(req)) {
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   }
 
   const orders = await readOrders();
-  const whatsappConfig = getActiveWhatsAppProvider();
+  const ntfyConfig = getNtfyConfig();
   const storageStatus = getStorageStatus();
 
   const summary = {
@@ -74,7 +67,7 @@ export async function GET(req: NextRequest) {
     ok: true,
     orders,
     summary,
-    whatsappConfig,
+    ntfyConfig,
     storageStatus,
   });
 }
@@ -111,7 +104,7 @@ export async function POST(req: NextRequest) {
     const phoneDigits = phone.replace(/\D/g, "");
     if (phoneDigits.length < 10) {
       return NextResponse.json(
-        { error: "Please enter a valid mobile / WhatsApp number." },
+        { error: "Please enter a valid mobile number." },
         { status: 400 }
       );
     }
@@ -219,7 +212,6 @@ export async function POST(req: NextRequest) {
           : "COD";
 
     const orderId = generateOrderId();
-    const confirmToken = crypto.randomBytes(12).toString("hex");
     const origin = req.nextUrl.origin;
 
     if (paymentChoice === "online_transfer") {
@@ -247,8 +239,6 @@ export async function POST(req: NextRequest) {
           id: orderId,
           createdAt: new Date().toISOString(),
           status: "pending",
-          confirmToken,
-          customerDecision: "awaiting",
           customer: {
             fullName,
             phone,
@@ -263,7 +253,7 @@ export async function POST(req: NextRequest) {
           paymentMethod: "SAFEPAY",
           paymentStatus: "awaiting_payment",
           safepayTracker: safepay.tracker,
-          whatsappStatus: "fallback",
+          ntfySent: false,
         };
 
         await saveOrder(order);
@@ -296,8 +286,6 @@ export async function POST(req: NextRequest) {
       id: orderId,
       createdAt: new Date().toISOString(),
       status: "pending",
-      confirmToken,
-      customerDecision: "awaiting",
       customer: {
         fullName,
         phone,
@@ -316,24 +304,13 @@ export async function POST(req: NextRequest) {
           : "cod_due",
       transactionRef: verifiedTid,
       hasPaymentProof: paymentMethod === "ONLINE_TRANSFER",
-      whatsappStatus: "fallback",
+      ntfySent: false,
     };
 
-    const waResult = await sendOwnerWhatsAppAlert(order);
-    order.whatsappStatus = waResult.sent
-      ? "sent"
-      : waResult.error
-        ? "failed"
-        : "fallback";
-    order.whatsappProvider = waResult.provider;
+    const ntfyRes = await sendOrderNtfyAlert(order, origin);
+    order.ntfySent = ntfyRes.sent;
 
     await saveOrder(order);
-
-    // Send confirmation + Confirm/Cancel link to customer's WhatsApp cleanly after 5.5s cooldown
-    after(async () => {
-      await sleep(5500);
-      await sendCustomerOrderWhatsApp(order, origin);
-    });
 
     return NextResponse.json(
       {
@@ -343,11 +320,7 @@ export async function POST(req: NextRequest) {
         codFeePkr: order.codFeePkr,
         totalPkr: order.totalPkr,
         paymentMethod: order.paymentMethod,
-        whatsappSent: waResult.sent,
-        whatsappProvider: waResult.provider,
-        confirmUrl: `${origin}/order/${encodeURIComponent(
-          order.id
-        )}?token=${encodeURIComponent(confirmToken)}`,
+        ntfySent: ntfyRes.sent,
       },
       { status: 201 }
     );

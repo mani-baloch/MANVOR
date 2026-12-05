@@ -40,7 +40,7 @@ export default function HomePage() {
           customerName: "",
           city: "",
           paymentMethod: "SAFEPAY",
-          whatsappSent: true,
+          ntfySent: true,
         });
         setCartOpen(true);
         window.history.replaceState({}, "", "/");
