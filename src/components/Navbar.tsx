@@ -17,12 +17,21 @@ export function Navbar({
   const [solid, setSolid] = useState(false);
 
   useEffect(() => {
+    let threshold = window.innerHeight * 0.45;
+    const onResize = () => {
+      threshold = window.innerHeight * 0.45;
+    };
     const onScroll = () => {
-      setSolid(window.scrollY > window.innerHeight * 0.45);
+      const next = window.scrollY > threshold;
+      setSolid((prev) => (prev === next ? prev : next));
     };
     onScroll();
     window.addEventListener("scroll", onScroll, { passive: true });
-    return () => window.removeEventListener("scroll", onScroll);
+    window.addEventListener("resize", onResize, { passive: true });
+    return () => {
+      window.removeEventListener("scroll", onScroll);
+      window.removeEventListener("resize", onResize);
+    };
   }, []);
 
   return (

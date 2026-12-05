@@ -25,16 +25,16 @@ export function SmoothScroll() {
 
   useEffect(() => {
     const lenis = new Lenis({
-      lerp: 0.085,
+      lerp: 0.075,
       smoothWheel: true,
-      wheelMultiplier: 0.95,
+      wheelMultiplier: 1,
       syncTouch: false,
       touchMultiplier: 1,
       autoRaf: true,
       autoResize: true,
       allowNestedScroll: true,
       stopInertiaOnNavigate: true,
-      respectReducedMotion: true,
+      respectReducedMotion: false,
       prevent: () => document.body.hasAttribute("data-scroll-locked"),
     });
 

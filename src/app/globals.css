@@ -108,12 +108,15 @@
   }
 }
 
+html {
+  overflow-x: clip;
+}
+
 html,
 body {
   background-color: var(--bg);
   color: var(--ink);
   font-family: var(--ui);
-  overflow-x: clip;
 }
 
 .font-display {

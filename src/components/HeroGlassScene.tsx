@@ -152,14 +152,23 @@ export function HeroGlassScene({
 
   // Hide custom WIPE cursor when scrolled down into the product configurator
   useEffect(() => {
+    if (!frostEnabled) return;
+    let threshold = window.innerHeight * 0.35;
+    const onResize = () => {
+      threshold = window.innerHeight * 0.35;
+    };
     const onScroll = () => {
-      if (window.scrollY > window.innerHeight * 0.35) {
-        setShowCursor(false);
+      if (window.scrollY > threshold) {
+        setShowCursor((prev) => (prev ? false : prev));
       }
     };
     window.addEventListener("scroll", onScroll, { passive: true });
-    return () => window.removeEventListener("scroll", onScroll);
-  }, []);
+    window.addEventListener("resize", onResize, { passive: true });
+    return () => {
+      window.removeEventListener("scroll", onScroll);
+      window.removeEventListener("resize", onResize);
+    };
+  }, [frostEnabled]);
 
   const wipeAtPoint = useCallback((clientX: number, clientY: number, radius = 28) => {
     const canvas = canvasRef.current;
@@ -456,7 +465,8 @@ export function HeroGlassScene({
             className="font-display pointer-events-none mt-1 flex w-full justify-between pr-[0.03em] font-extrabold uppercase leading-[0.88] tracking-[-0.03em] text-[#f3f5fa] opacity-25"
             style={{
               fontSize: "clamp(30px, 11.4vw, 210px)",
-              transform: "scaleY(-1)",
+              transform: "scaleY(-1) translateZ(0)",
+              willChange: "transform",
               filter: "blur(6px)",
               maskImage:
                 "linear-gradient(to bottom, rgba(0,0,0,0) 20%, rgba(0,0,0,0.9) 100%)",
