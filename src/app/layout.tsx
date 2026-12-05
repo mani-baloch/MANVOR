@@ -5,7 +5,7 @@ import "./globals.css";
 export const metadata: Metadata = {
   title: "MANVOR — Signature Faux Leather Jacket | FW26 Drop",
   description:
-    "Single-silhouette architectural faux leather jackets in Noir, Dusk, and Bloodline. 420 GSM pebbled vegan hide, brushed #8 steel hardware, cupro lined.",
+    "Single-silhouette architectural faux leather jackets in Black, Brown, and Burgundy. 420 GSM pebbled vegan hide, brushed #8 steel hardware, cupro lined.",
 };
 
 export default function RootLayout({

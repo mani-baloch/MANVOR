@@ -103,7 +103,7 @@ export function Preloader({ onComplete }: PreloaderProps) {
       <div className="relative">
         <div className="mb-4 flex items-end justify-between gap-3 sm:mb-5">
           <div className="text-[10px] font-medium uppercase tracking-[0.12em] text-[#f3f5fa]/65 sm:text-[11px]">
-            NOIR · DUSK · BLOODLINE
+            BLACK · BROWN · BURGUNDY
           </div>
           <div
             ref={pctRef}
