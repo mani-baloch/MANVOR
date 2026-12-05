@@ -11,6 +11,7 @@ import {
 } from "@/lib/whatsapp";
 import {
   findOrderByTransactionRef,
+  getStorageStatus,
   readOrders,
   saveOrder,
   savePaymentProof,
@@ -55,6 +56,7 @@ export async function GET(req: NextRequest) {
 
   const orders = await readOrders();
   const whatsappConfig = getActiveWhatsAppProvider();
+  const storageStatus = getStorageStatus();
 
   const summary = {
     totalOrders: orders.length,
@@ -73,6 +75,7 @@ export async function GET(req: NextRequest) {
     orders,
     summary,
     whatsappConfig,
+    storageStatus,
   });
 }
 

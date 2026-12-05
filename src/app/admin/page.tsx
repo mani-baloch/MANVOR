@@ -47,6 +47,11 @@ interface WhatsAppConfigInfo {
   ownerNumber: string;
 }
 
+interface StorageStatusInfo {
+  mode: "redis" | "local-fs";
+  isVercelWithoutDb: boolean;
+}
+
 const STATUS_OPTIONS: { value: OrderStatus; label: string }[] = [
   { value: "pending", label: "Pending" },
   { value: "confirmed", label: "Confirmed" },
@@ -111,6 +116,9 @@ export default function AdminPage() {
     totalRevenuePkr: 0,
   });
   const [waConfig, setWaConfig] = useState<WhatsAppConfigInfo | null>(null);
+  const [storageStatus, setStorageStatus] = useState<StorageStatusInfo | null>(
+    null
+  );
 
   const [statusFilter, setStatusFilter] = useState<OrderStatus | "all">("all");
   const [searchQuery, setSearchQuery] = useState("");
@@ -151,6 +159,7 @@ export default function AdminPage() {
           setOrders(incoming);
           setSummary(data.summary);
           setWaConfig(data.whatsappConfig);
+          setStorageStatus(data.storageStatus || null);
           setAuthToken(token);
           setLastUpdated(
             new Date().toLocaleTimeString("en-PK", {
@@ -451,6 +460,17 @@ export default function AdminPage() {
             </div>
           </div>
         </section>
+
+        {/* Database Warning Banner on Vercel when Redis/KV is not connected yet */}
+        {storageStatus?.isVercelWithoutDb && (
+          <div className="mt-4 rounded-[14px] border border-red-400/35 bg-red-500/10 p-4 text-xs text-red-100">
+            <strong>Cloud Database Not Connected on Vercel:</strong> Orders
+            cannot persist on Vercel&apos;s temporary file system. In{" "}
+            <strong>Vercel Dashboard → Storage → Create → Upstash Redis</strong>{" "}
+            (free), connect a Redis store to this project and redeploy — orders
+            will immediately start saving here permanently.
+          </div>
+        )}
 
         {/* WhatsApp Auto-Notification Status Banner */}
         {waConfig && (
