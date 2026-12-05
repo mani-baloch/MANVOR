@@ -263,7 +263,8 @@ export function HeroGlassScene({
             )}
           />
         )}
-        <div className="absolute inset-0 bg-gradient-to-b from-[#05070c]/55 via-transparent to-[#05070c]/88" />
+        <div className="absolute inset-0 bg-gradient-to-b from-[#05070c]/55 via-transparent to-[#05070c]/92" />
+        <div className="pointer-events-none absolute inset-x-0 bottom-0 h-[46%] bg-gradient-to-t from-[#05070c]/90 via-[#05070c]/45 to-transparent md:hidden" />
       </div>
 
       {/* Custom Circular Cursor (laptop/desktop only) */}
@@ -338,8 +339,8 @@ export function HeroGlassScene({
           )}
         </div>
 
-        {/* Middle Action Row */}
-        <div className="my-auto grid grid-cols-1 items-end gap-4 pt-4 sm:gap-6 sm:pt-8 md:grid-cols-3 md:items-center">
+        {/* Action Row (bottom-anchored above MANVOR on mobile/tablet; centered on desktop) */}
+        <div className="mt-auto mb-5 grid grid-cols-1 items-end gap-3.5 sm:mb-6 sm:gap-5 md:my-auto md:mb-0 md:grid-cols-3 md:items-center md:gap-6 md:pt-8">
           {/* Mobile 1-line tagline */}
           <p className="max-w-[280px] text-[13.5px] leading-[1.4] text-[#f3f5fa]/82 md:hidden">
             {activeColorway.tagline}
