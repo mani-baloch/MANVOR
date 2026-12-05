@@ -76,6 +76,8 @@ export function ProductConfigurator({
                 <img
                   src={view.src}
                   alt={view.alt}
+                  loading="lazy"
+                  decoding="async"
                   className="h-full w-full object-cover object-top"
                 />
               </button>
@@ -89,6 +91,7 @@ export function ProductConfigurator({
             key={currentView.src}
             src={currentView.src}
             alt={currentView.alt}
+            loading="lazy"
             decoding="async"
             className="h-full w-full object-cover object-top animate-in fade-in duration-300"
           />
@@ -144,6 +147,8 @@ export function ProductConfigurator({
                   <img
                     src={cw.views[0].src}
                     alt={cw.name}
+                    loading="lazy"
+                    decoding="async"
                     className="h-full w-7 shrink-0 rounded-[5px] object-cover object-top sm:w-9 sm:rounded-[6px]"
                   />
                   <div className="min-w-0">

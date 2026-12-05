@@ -1,28 +1,44 @@
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
+import { useEffect, useState } from "react";
+import dynamic from "next/dynamic";
 import { COLORWAYS, Colorway } from "@/data/jacket";
-import { Preloader } from "@/components/Preloader";
 import { Navbar } from "@/components/Navbar";
 import { HeroGlassScene } from "@/components/HeroGlassScene";
 import { ProductConfigurator } from "@/components/ProductConfigurator";
 import { EditorialDetails } from "@/components/EditorialDetails";
 import { Footer } from "@/components/Footer";
-import {
-  CartItem,
-  CartSheet,
-  OrderConfirmation,
-  SizeGuideDialog,
-} from "@/components/CartAndModals";
+import type { CartItem, OrderConfirmation } from "@/components/CartAndModals";
+
+const CartSheet = dynamic(
+  () => import("@/components/CartAndModals").then((m) => m.CartSheet),
+  { ssr: false }
+);
+
+const SizeGuideDialog = dynamic(
+  () => import("@/components/CartAndModals").then((m) => m.SizeGuideDialog),
+  { ssr: false }
+);
 
 export default function HomePage() {
-  const [ready, setReady] = useState(false);
   const [activeIndex, setActiveIndex] = useState(0);
   const [cart, setCart] = useState<CartItem[]>([]);
   const [cartOpen, setCartOpen] = useState(false);
+  const [hasMountedCart, setHasMountedCart] = useState(false);
   const [sizeGuideOpen, setSizeGuideOpen] = useState(false);
+  const [hasMountedSizeGuide, setHasMountedSizeGuide] = useState(false);
   const [externalConfirmation, setExternalConfirmation] =
     useState<OrderConfirmation | null>(null);
+
+  const openCart = () => {
+    setHasMountedCart(true);
+    setCartOpen(true);
+  };
+
+  const openSizeGuide = () => {
+    setHasMountedSizeGuide(true);
+    setSizeGuideOpen(true);
+  };
 
   useEffect(() => {
     const sp = new URLSearchParams(window.location.search);
@@ -41,6 +57,7 @@ export default function HomePage() {
           paymentMethod: "SAFEPAY",
           ntfySent: true,
         });
+        setHasMountedCart(true);
         setCartOpen(true);
         window.history.replaceState({}, "", "/");
       }, 150);
@@ -49,10 +66,6 @@ export default function HomePage() {
   }, []);
 
   const activeColorway = COLORWAYS[activeIndex] || COLORWAYS[0];
-
-  const handlePreloaderComplete = useCallback(() => {
-    setReady(true);
-  }, []);
 
   const handleAddToBag = (colorway: Colorway, size: string) => {
     setCart((prev) => {
@@ -92,16 +105,14 @@ export default function HomePage() {
 
   return (
     <main className="relative min-h-screen bg-[#05070c] text-[#f3f5fa]">
-      <Preloader onComplete={handlePreloaderComplete} />
-
       <Navbar
-        ready={ready}
+        ready
         cartCount={totalCount}
-        onOpenCart={() => setCartOpen(true)}
+        onOpenCart={openCart}
       />
 
       <HeroGlassScene
-        ready={ready}
+        ready
         activeColorway={activeColorway}
         activeIndex={activeIndex}
         onSelectIndex={setActiveIndex}
@@ -116,8 +127,8 @@ export default function HomePage() {
           cartCount={totalCount}
           onSelectIndex={setActiveIndex}
           onAddToBag={handleAddToBag}
-          onOpenCart={() => setCartOpen(true)}
-          onOpenSizeGuide={() => setSizeGuideOpen(true)}
+          onOpenCart={openCart}
+          onOpenSizeGuide={openSizeGuide}
         />
 
         <EditorialDetails activeColorway={activeColorway} />
@@ -125,21 +136,25 @@ export default function HomePage() {
         <Footer />
       </section>
 
-      <CartSheet
-        open={cartOpen}
-        onOpenChange={setCartOpen}
-        items={cart}
-        onUpdateQty={handleUpdateQty}
-        onRemoveItem={handleRemoveItem}
-        onClearCart={() => setCart([])}
-        externalConfirmation={externalConfirmation}
-        onClearExternalConfirmation={() => setExternalConfirmation(null)}
-      />
+      {hasMountedCart && (
+        <CartSheet
+          open={cartOpen}
+          onOpenChange={setCartOpen}
+          items={cart}
+          onUpdateQty={handleUpdateQty}
+          onRemoveItem={handleRemoveItem}
+          onClearCart={() => setCart([])}
+          externalConfirmation={externalConfirmation}
+          onClearExternalConfirmation={() => setExternalConfirmation(null)}
+        />
+      )}
 
-      <SizeGuideDialog
-        open={sizeGuideOpen}
-        onOpenChange={setSizeGuideOpen}
-      />
+      {hasMountedSizeGuide && (
+        <SizeGuideDialog
+          open={sizeGuideOpen}
+          onOpenChange={setSizeGuideOpen}
+        />
+      )}
     </main>
   );
 }

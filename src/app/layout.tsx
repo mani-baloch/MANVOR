@@ -16,10 +16,25 @@ export default function RootLayout({
   return (
     <html lang="en" className="dark">
       <head>
-        <link rel="preconnect" href="https://api.fontshare.com" crossOrigin="anonymous" />
         <link
-          rel="stylesheet"
-          href="https://api.fontshare.com/v2/css?f[]=panchang@300,400,500,800&f[]=satoshi@400,500,700&display=swap"
+          rel="preload"
+          as="image"
+          href="/images/hero-noir.jpg"
+          fetchPriority="high"
+        />
+        <link
+          rel="preload"
+          as="font"
+          type="font/woff2"
+          href="/fonts/panchang-800.woff2"
+          crossOrigin="anonymous"
+        />
+        <link
+          rel="preload"
+          as="font"
+          type="font/woff2"
+          href="/fonts/satoshi-400.woff2"
+          crossOrigin="anonymous"
         />
       </head>
       <body className="bg-[#05070c] text-[#f3f5fa] antialiased selection:bg-[#f3f5fa] selection:text-[#05070c]">

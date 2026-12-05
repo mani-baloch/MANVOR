@@ -127,8 +127,11 @@ export function HeroGlassScene({
 
   useEffect(() => {
     if (!frostEnabled) return;
+    let paintRaf = 0;
     if (!isCleared) {
-      paintFrostLayer(activeColorway.heroImage);
+      paintRaf = window.requestAnimationFrame(() => {
+        paintFrostLayer(activeColorway.heroImage);
+      });
     }
     let timer = 0;
     const onResize = () => {
@@ -141,6 +144,7 @@ export function HeroGlassScene({
     };
     window.addEventListener("resize", onResize);
     return () => {
+      if (paintRaf) window.cancelAnimationFrame(paintRaf);
       window.clearTimeout(timer);
       window.removeEventListener("resize", onResize);
     };
@@ -250,8 +254,9 @@ export function HeroGlassScene({
         <img
           src={activeColorway.heroImage}
           alt={activeColorway.name}
+          loading="eager"
           fetchPriority="high"
-          decoding="async"
+          decoding="sync"
           className="h-full w-full object-cover object-top transition-opacity duration-500"
         />
         {frostEnabled && (
