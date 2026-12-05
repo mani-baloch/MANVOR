@@ -26,6 +26,16 @@ export function HeroGlassScene({
   const [isCleared, setIsCleared] = useState(false);
   const [showCursor, setShowCursor] = useState(false);
   const [cursorLinkHover, setCursorLinkHover] = useState(false);
+  const [frostEnabled, setFrostEnabled] = useState(false);
+
+  // Enable frost wipe system ONLY on laptop/desktop (>= 1024px with fine pointer)
+  useEffect(() => {
+    const mq = window.matchMedia("(min-width: 1024px) and (pointer: fine)");
+    const sync = () => setFrostEnabled(mq.matches);
+    sync();
+    mq.addEventListener("change", sync);
+    return () => mq.removeEventListener("change", sync);
+  }, []);
 
   // Paint the frosted glass layer ONCE per colorway/resize (zero distortion on portrait & landscape!)
   const paintFrostLayer = useCallback((imageSrc: string) => {
@@ -116,6 +126,7 @@ export function HeroGlassScene({
   }, []);
 
   useEffect(() => {
+    if (!frostEnabled) return;
     if (!isCleared) {
       paintFrostLayer(activeColorway.heroImage);
     }
@@ -123,7 +134,9 @@ export function HeroGlassScene({
     const onResize = () => {
       window.clearTimeout(timer);
       timer = window.setTimeout(() => {
-        if (!isCleared) paintFrostLayer(activeColorway.heroImage);
+        if (!isCleared && frostEnabled) {
+          paintFrostLayer(activeColorway.heroImage);
+        }
       }, 160);
     };
     window.addEventListener("resize", onResize);
@@ -131,7 +144,7 @@ export function HeroGlassScene({
       window.clearTimeout(timer);
       window.removeEventListener("resize", onResize);
     };
-  }, [activeColorway.heroImage, isCleared, paintFrostLayer]);
+  }, [activeColorway.heroImage, frostEnabled, isCleared, paintFrostLayer]);
 
   // Hide custom WIPE cursor when scrolled down into the product configurator
   useEffect(() => {
@@ -146,7 +159,7 @@ export function HeroGlassScene({
 
   const wipeAtPoint = useCallback((clientX: number, clientY: number, radius = 28) => {
     const canvas = canvasRef.current;
-    if (!canvas || isCleared) return;
+    if (!canvas || isCleared || !frostEnabled) return;
     const ctx = canvas.getContext("2d");
     if (!ctx) return;
 
@@ -167,9 +180,10 @@ export function HeroGlassScene({
     ctx.restore();
 
     setHasInteracted(true);
-  }, [isCleared]);
+  }, [frostEnabled, isCleared]);
 
   const handlePointerMove = (e: React.PointerEvent<HTMLElement>) => {
+    if (!frostEnabled) return;
     const x = e.clientX;
     const y = e.clientY;
 
@@ -190,6 +204,7 @@ export function HeroGlassScene({
   };
 
   const handleExhaleClick = (e: React.MouseEvent<HTMLElement>) => {
+    if (!frostEnabled) return;
     const target = e.target as HTMLElement | null;
     if (target?.closest("a, button, [role='tab']")) return;
 
@@ -225,9 +240,12 @@ export function HeroGlassScene({
       onPointerMove={handlePointerMove}
       onPointerLeave={() => setShowCursor(false)}
       onClick={handleExhaleClick}
-      className="relative h-[100svh] min-h-[580px] w-full touch-pan-y overflow-hidden md:cursor-none"
+      className={cn(
+        "relative h-[100svh] min-h-[580px] w-full touch-pan-y overflow-hidden",
+        frostEnabled && "lg:cursor-none"
+      )}
     >
-      {/* Background Stage (non-fixed GPU-light containment inside hero or subtle parallax) */}
+      {/* Background Stage */}
       <div className="pointer-events-none absolute inset-0 z-0">
         <img
           src={activeColorway.heroImage}
@@ -236,22 +254,25 @@ export function HeroGlassScene({
           decoding="async"
           className="h-full w-full object-cover object-top transition-opacity duration-500"
         />
-        <canvas
-          ref={canvasRef}
-          className={cn(
-            "absolute inset-0 h-full w-full transition-opacity duration-500",
-            isCleared ? "opacity-0" : "opacity-100"
-          )}
-        />
+        {frostEnabled && (
+          <canvas
+            ref={canvasRef}
+            className={cn(
+              "hidden lg:block absolute inset-0 h-full w-full transition-opacity duration-500",
+              isCleared ? "opacity-0" : "opacity-100"
+            )}
+          />
+        )}
         <div className="absolute inset-0 bg-gradient-to-b from-[#05070c]/55 via-transparent to-[#05070c]/88" />
       </div>
 
-      {/* Custom Circular Cursor */}
+      {/* Custom Circular Cursor (laptop/desktop only) */}
       <div
         ref={cursorRef}
         aria-hidden="true"
         className={cn(
-          "wipe-cursor hidden md:flex",
+          "wipe-cursor hidden",
+          frostEnabled && "lg:flex",
           showCursor ? "opacity-100" : "opacity-0",
           cursorLinkHover && "is-link"
         )}
@@ -288,33 +309,33 @@ export function HeroGlassScene({
             </div>
           </div>
 
-          <div className="flex shrink-0 flex-col items-end gap-2 text-right">
-            <div
-              className={cn(
-                "space-y-1 text-[10px] font-medium uppercase tracking-[0.1em] text-[#f3f5fa]/70 transition-all duration-500 sm:text-[11px] md:text-[12px]",
-                hasInteracted
-                  ? "max-h-0 overflow-hidden opacity-0 blur-sm"
-                  : "max-h-16 opacity-100"
-              )}
-            >
-              <p className="hidden md:block">WIPE THE GLASS</p>
-              <p className="hidden text-[#f3f5fa] md:block">CLICK TO EXHALE</p>
-              <p className="md:hidden">DRAG TO WIPE</p>
-              <p className="text-[#f3f5fa] md:hidden">SWIPE UP TO SHOP</p>
-            </div>
+          {frostEnabled && (
+            <div className="hidden shrink-0 flex-col items-end gap-2 text-right lg:flex">
+              <div
+                className={cn(
+                  "space-y-1 text-[12px] font-medium uppercase tracking-[0.1em] text-[#f3f5fa]/70 transition-all duration-500",
+                  hasInteracted
+                    ? "max-h-0 overflow-hidden opacity-0 blur-sm"
+                    : "max-h-16 opacity-100"
+                )}
+              >
+                <p>WIPE THE GLASS</p>
+                <p className="text-[#f3f5fa]">CLICK TO EXHALE</p>
+              </div>
 
-            <button
-              type="button"
-              onClick={toggleFrost}
-              className={cn(
-                "inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full border border-[#f3f5fa]/22 bg-[#f3f5fa]/10 px-3 py-1.5 text-[10px] font-bold uppercase tracking-[0.08em] text-[#f3f5fa] backdrop-blur-sm transition-all hover:border-[#f3f5fa]/45 hover:bg-[#f3f5fa]/18 sm:gap-2 sm:px-4 sm:py-2 sm:text-[11px] sm:tracking-[0.1em] cursor-pointer",
-                ready ? "translate-y-0 opacity-100" : "translate-y-2 opacity-0"
-              )}
-            >
-              <Sparkles className="size-3 sm:size-3.5 text-[#f3f5fa]/80" />
-              <span>{isCleared ? "FOG THE GLASS" : "CLEAR THE GLASS"}</span>
-            </button>
-          </div>
+              <button
+                type="button"
+                onClick={toggleFrost}
+                className={cn(
+                  "inline-flex shrink-0 items-center gap-2 whitespace-nowrap rounded-full border border-[#f3f5fa]/22 bg-[#f3f5fa]/10 px-4 py-2 text-[11px] font-bold uppercase tracking-[0.1em] text-[#f3f5fa] backdrop-blur-sm transition-all hover:border-[#f3f5fa]/45 hover:bg-[#f3f5fa]/18 cursor-pointer",
+                  ready ? "translate-y-0 opacity-100" : "translate-y-2 opacity-0"
+                )}
+              >
+                <Sparkles className="size-3.5 text-[#f3f5fa]/80" />
+                <span>{isCleared ? "FOG THE GLASS" : "CLEAR THE GLASS"}</span>
+              </button>
+            </div>
+          )}
         </div>
 
         {/* Middle Action Row */}
