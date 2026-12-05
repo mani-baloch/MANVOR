@@ -254,7 +254,7 @@ export function HeroGlassScene({
       onPointerLeave={() => setShowCursor(false)}
       onClick={handleExhaleClick}
       className={cn(
-        "sticky top-0 z-0 h-[100svh] min-h-[580px] w-full touch-pan-y overflow-hidden",
+        "relative z-10 h-[100svh] min-h-[580px] w-full touch-pan-y overflow-hidden",
         frostEnabled && "lg:cursor-none"
       )}
     >
