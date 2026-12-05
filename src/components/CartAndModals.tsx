@@ -598,12 +598,13 @@ export function CartSheet({
                       <div className="text-[11px] font-bold uppercase tracking-[0.06em] text-[#f3f5fa]">
                         Transfer {formatPKR(subtotal)} to:
                       </div>
-                      <div className="space-y-2 text-[#f3f5fa]/85">
+                      <div className="space-y-1.5 text-[#f3f5fa]/82">
                         {[
                           {
                             key: "title",
                             label: "Account Title",
                             value: paymentConfig.transferDetails.accountTitle,
+                            copyable: false,
                             mono: false,
                           },
                           ...(paymentConfig.transferDetails.jazzcash
@@ -612,6 +613,7 @@ export function CartSheet({
                                   key: "jazzcash",
                                   label: "JazzCash",
                                   value: paymentConfig.transferDetails.jazzcash,
+                                  copyable: true,
                                   mono: true,
                                 },
                               ]
@@ -622,6 +624,7 @@ export function CartSheet({
                                   key: "easypaisa",
                                   label: "Easypaisa",
                                   value: paymentConfig.transferDetails.easypaisa,
+                                  copyable: true,
                                   mono: true,
                                 },
                               ]
@@ -632,6 +635,7 @@ export function CartSheet({
                                   key: "bank",
                                   label: "Bank",
                                   value: paymentConfig.transferDetails.bankName,
+                                  copyable: false,
                                   mono: false,
                                 },
                               ]
@@ -642,6 +646,7 @@ export function CartSheet({
                                   key: "iban",
                                   label: "IBAN",
                                   value: paymentConfig.transferDetails.bankIban,
+                                  copyable: true,
                                   mono: true,
                                 },
                               ]
@@ -652,6 +657,7 @@ export function CartSheet({
                                   key: "bankDetails",
                                   label: "Bank Details",
                                   value: paymentConfig.transferDetails.bankDetails,
+                                  copyable: false,
                                   mono: false,
                                 },
                               ]
@@ -661,44 +667,44 @@ export function CartSheet({
                           return (
                             <div
                               key={row.key}
-                              className="flex items-center justify-between gap-2 rounded-[8px] border border-[#f3f5fa]/12 bg-[#05070c]/50 px-2.5 py-2"
+                              className="flex flex-wrap items-center justify-between gap-2"
                             >
                               <div className="min-w-0">
-                                <div className="text-[10px] font-medium uppercase tracking-[0.08em] text-[#f3f5fa]/55">
-                                  {row.label}
-                                </div>
-                                <div
+                                {row.label}:{" "}
+                                <strong
                                   className={cn(
-                                    "break-all text-[12px] font-bold text-[#f3f5fa]",
-                                    row.mono && "tabular-nums tracking-[0.02em]"
+                                    "break-all text-[#f3f5fa]",
+                                    row.mono && "tabular-nums"
                                   )}
                                 >
                                   {row.value}
-                                </div>
+                                </strong>
                               </div>
-                              <button
-                                type="button"
-                                onClick={() => handleCopyDetail(row.key, row.value)}
-                                aria-label={`Copy ${row.label}`}
-                                className={cn(
-                                  "inline-flex shrink-0 items-center gap-1 rounded-[7px] border px-2.5 py-1 text-[10.5px] font-bold uppercase tracking-[0.05em] transition-colors cursor-pointer",
-                                  isCopied
-                                    ? "border-emerald-400/50 bg-emerald-400/18 text-emerald-200"
-                                    : "border-[#f3f5fa]/22 bg-[#f3f5fa]/[0.07] text-[#f3f5fa]/85 hover:border-[#f3f5fa]/55 hover:bg-[#f3f5fa]/[0.14]"
-                                )}
-                              >
-                                {isCopied ? (
-                                  <>
-                                    <Check className="size-3" />
-                                    <span>Copied</span>
-                                  </>
-                                ) : (
-                                  <>
-                                    <Copy className="size-3" />
-                                    <span>Copy</span>
-                                  </>
-                                )}
-                              </button>
+                              {row.copyable && (
+                                <button
+                                  type="button"
+                                  onClick={() => handleCopyDetail(row.key, row.value)}
+                                  aria-label={`Copy ${row.label}`}
+                                  className={cn(
+                                    "inline-flex shrink-0 items-center gap-1 rounded-[6px] border px-2 py-0.5 text-[10px] font-bold uppercase tracking-[0.04em] transition-colors cursor-pointer",
+                                    isCopied
+                                      ? "border-emerald-400/50 bg-emerald-400/18 text-emerald-200"
+                                      : "border-[#f3f5fa]/22 bg-[#f3f5fa]/[0.07] text-[#f3f5fa]/85 hover:border-[#f3f5fa]/55 hover:bg-[#f3f5fa]/[0.14]"
+                                  )}
+                                >
+                                  {isCopied ? (
+                                    <>
+                                      <Check className="size-3" />
+                                      <span>Copied</span>
+                                    </>
+                                  ) : (
+                                    <>
+                                      <Copy className="size-3" />
+                                      <span>Copy</span>
+                                    </>
+                                  )}
+                                </button>
+                              )}
                             </div>
                           );
                         })}
