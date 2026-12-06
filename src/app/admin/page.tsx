@@ -913,38 +913,22 @@ export default function AdminPage() {
               </p>
             </div>
           ) : (
-            groupedByDay.map((dayGroup) => {
-              const isToday = dayGroup.dayKey === todayKey;
-              return (
+            groupedByDay.map((dayGroup) => (
               <div key={dayGroup.dayKey} className="space-y-4">
-                <div
-                  className={cn(
-                    "flex flex-wrap items-center justify-between gap-3 rounded-[12px] border border-l-4 px-4 py-3 shadow-lg",
-                    isToday
-                      ? "border-emerald-400/45 border-l-emerald-400 bg-gradient-to-r from-emerald-500/22 via-emerald-500/10 to-[#0a0d16]"
-                      : "border-amber-400/45 border-l-amber-400 bg-gradient-to-r from-amber-500/20 via-amber-500/8 to-[#0a0d16]"
-                  )}
-                >
+                <div className="flex flex-wrap items-center justify-between gap-3 rounded-[12px] border border-[#f3f5fa] bg-[#f3f5fa] px-4 py-3 text-[#05070c] shadow-lg">
                   <div className="flex flex-wrap items-center gap-2.5">
-                    <span
-                      className={cn(
-                        "flex size-7 items-center justify-center rounded-full border",
-                        isToday
-                          ? "border-emerald-300/50 bg-emerald-400/20 text-emerald-200"
-                          : "border-amber-300/50 bg-amber-400/20 text-amber-200"
-                      )}
-                    >
+                    <span className="flex size-7 items-center justify-center rounded-full bg-[#05070c]/12 text-[#05070c]">
                       <Calendar className="size-3.5" />
                     </span>
-                    <h2 className="text-[15px] font-bold tracking-[0.01em] text-white sm:text-base">
+                    <h2 className="text-[15px] font-bold tracking-[0.01em] text-[#05070c] sm:text-base">
                       {dayGroup.label}
                     </h2>
-                    <span className="rounded-full bg-white px-2.5 py-0.5 text-[11px] font-bold text-[#05070c]">
+                    <span className="rounded-full bg-[#05070c] px-2.5 py-0.5 text-[11px] font-bold text-[#f3f5fa]">
                       {dayGroup.orders.length}{" "}
                       {dayGroup.orders.length === 1 ? "order" : "orders"}
                     </span>
                   </div>
-                  <div className="rounded-full border border-[#f3f5fa]/25 bg-[#05070c]/80 px-3 py-1 text-xs font-bold tabular-nums text-white">
+                  <div className="rounded-full bg-[#05070c] px-3 py-1 text-xs font-bold tabular-nums text-[#f3f5fa]">
                     Day Total: {formatPKR(dayGroup.revenuePkr)}
                   </div>
                 </div>
@@ -1182,8 +1166,7 @@ export default function AdminPage() {
                   })}
                 </div>
               </div>
-              );
-            })
+            ))
           )}
         </section>
       </div>
