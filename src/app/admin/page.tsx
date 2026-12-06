@@ -62,6 +62,63 @@ const STATUS_OPTIONS: { value: OrderStatus; label: string }[] = [
   { value: "cancelled", label: "Cancelled" },
 ];
 
+function toWhatsAppNumber(rawPhone: string): string {
+  const cleaned = rawPhone.trim().replace(/[^\d+]/g, "");
+  let digits = cleaned.startsWith("+")
+    ? cleaned.slice(1)
+    : cleaned.startsWith("00")
+      ? cleaned.slice(2)
+      : cleaned;
+
+  digits = digits.replace(/\D/g, "");
+  if (digits.startsWith("0")) {
+    return `92${digits.slice(1)}`;
+  }
+  if (digits.length === 10 && digits.startsWith("3")) {
+    return `92${digits}`;
+  }
+  return digits;
+}
+
+function buildWhatsAppConfirmationLink(order: OrderRecord): string {
+  const waPhone = toWhatsAppNumber(order.customer.phone);
+  const itemsText = order.items
+    .map(
+      (item, idx) =>
+        `${idx + 1}. ${item.title} (${item.colorName}) - Size ${item.size} x ${item.quantity} (${formatPKR(item.lineTotalPkr)})`
+    )
+    .join("\n");
+
+  const paymentLabel =
+    order.paymentMethod === "COD"
+      ? "Cash on Delivery (COD)"
+      : order.paymentMethod === "ONLINE_TRANSFER"
+        ? "Online Transfer"
+        : "Online Payment (Safepay)";
+
+  const total = formatPKR(order.totalPkr ?? order.subtotalPkr);
+
+  const lines = [
+    `Assalam-o-Alaikum ${order.customer.fullName},`,
+    ``,
+    `Thank you for shopping with *MANVOR*! Please review and confirm your order details:`,
+    ``,
+    `*Order ID:* ${order.id}`,
+    `*Items:*`,
+    itemsText,
+    ...(order.codFeePkr > 0 ? [`*COD Charges:* ${formatPKR(order.codFeePkr)}`] : []),
+    `*Total Payable:* ${total}`,
+    `*Payment Method:* ${paymentLabel}`,
+    ...(order.transactionRef ? [`*Transaction ID:* ${order.transactionRef}`] : []),
+    `*Delivery Address:* ${order.customer.address}, ${order.customer.city}`,
+    ...(order.customer.notes ? [`*Notes:* ${order.customer.notes}`] : []),
+    ``,
+    `Please reply *"Confirm"* or *"Yes"* on WhatsApp so we can proceed with your order dispatch.`,
+  ];
+
+  return `https://wa.me/${waPhone}?text=${encodeURIComponent(lines.join("\n"))}`;
+}
+
 const STATUS_STYLES: Record<OrderStatus, string> = {
   pending: "border-amber-400/35 bg-amber-400/12 text-amber-200",
   confirmed: "border-sky-400/35 bg-sky-400/12 text-sky-200",
@@ -825,13 +882,31 @@ export default function AdminPage() {
                           </span>
                         </div>
 
-                        <Button asChild variant="outline" size="sm">
+                        <Button
+                          asChild
+                          variant="outline"
+                          size="sm"
+                          className="border-emerald-400/40 bg-emerald-500/12 text-emerald-200 hover:border-emerald-400/70 hover:bg-emerald-500/22 hover:text-emerald-100"
+                        >
                           <a
-                            href={`tel:${order.customer.phone}`}
+                            href={buildWhatsAppConfirmationLink(order)}
+                            target="_blank"
+                            rel="noopener noreferrer"
                             className="gap-1.5"
                           >
-                            <Phone className="size-3.5" />
-                            <span>Call Customer</span>
+                            <svg
+                              aria-hidden="true"
+                              viewBox="0 0 24 24"
+                              fill="none"
+                              stroke="currentColor"
+                              strokeWidth="1.9"
+                              strokeLinecap="round"
+                              strokeLinejoin="round"
+                              className="size-3.5"
+                            >
+                              <path d="M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8v.5z" />
+                            </svg>
+                            <span>WhatsApp Customer</span>
                           </a>
                         </Button>
                       </div>
