@@ -918,7 +918,7 @@ export default function AdminPage() {
                 <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#f3f5fa]/14 pb-2">
                   <div className="flex items-center gap-2.5">
                     <Calendar className="size-3.5 text-[#f3f5fa]/60" />
-                    <h2 className="font-display text-xs font-bold uppercase tracking-[0.08em] text-[#f3f5fa]">
+                    <h2 className="text-sm font-semibold tracking-[0.01em] text-[#f3f5fa]">
                       {dayGroup.label}
                     </h2>
                     <span className="rounded-full border border-[#f3f5fa]/18 bg-[#f3f5fa]/[0.05] px-2.5 py-0.5 text-[10.5px] font-medium text-[#f3f5fa]/80">
