@@ -262,7 +262,7 @@ export function HeroGlassScene({
       <div className="pointer-events-none absolute inset-0 z-0">
         <img
           src={activeColorway.heroImage}
-          alt={activeColorway.name}
+          alt={`MANVOR ${activeColorway.name} — ${activeColorway.colorName}`}
           loading="eager"
           fetchPriority="high"
           decoding="sync"

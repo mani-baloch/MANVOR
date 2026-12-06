@@ -146,7 +146,7 @@ export function ProductConfigurator({
                 >
                   <img
                     src={cw.views[0].src}
-                    alt={cw.name}
+                    alt={`MANVOR ${cw.name} (${cw.colorName})`}
                     loading="lazy"
                     decoding="async"
                     className="h-full w-7 shrink-0 rounded-[5px] object-cover object-top sm:w-9 sm:rounded-[6px]"

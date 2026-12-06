@@ -80,7 +80,7 @@ export function EditorialDetails({ activeColorway }: EditorialDetailsProps) {
             <div className="relative aspect-[4/3] w-full overflow-hidden bg-[#f3f5fa]/[0.03]">
               <img
                 src={feat.image}
-                alt={feat.title}
+                alt={`${activeColorway.name} — ${feat.title}`}
                 loading="lazy"
                 decoding="async"
                 className="h-full w-full object-cover transition-transform duration-700 ease-out group-hover:scale-[1.04]"
