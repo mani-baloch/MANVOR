@@ -158,50 +158,41 @@ function playNotificationChime() {
       window.AudioContext ||
       (window as unknown as { webkitAudioContext: typeof AudioContext })
         .webkitAudioContext;
-    if (AudioCtx) {
-      const ctx = new AudioCtx();
-      const notes = [
-        { freq: 587.33, start: 0, dur: 0.14 },
-        { freq: 783.99, start: 0.12, dur: 0.14 },
-        { freq: 1046.5, start: 0.24, dur: 0.32 },
-        { freq: 1318.51, start: 0.36, dur: 0.45 },
+    if (!AudioCtx) return;
+
+    const ctx = new AudioCtx();
+    const ringBellStrike = (startTime: number, baseFreq: number, ringSeconds: number) => {
+      const partials = [
+        { mult: 1, amp: 0.46, decay: ringSeconds },
+        { mult: 2, amp: 0.18, decay: ringSeconds * 0.55 },
+        { mult: 3.01, amp: 0.08, decay: ringSeconds * 0.22 },
       ];
-      for (const note of notes) {
+
+      for (const p of partials) {
         const osc = ctx.createOscillator();
         const gain = ctx.createGain();
-        osc.type = "triangle";
-        osc.frequency.setValueAtTime(note.freq, ctx.currentTime + note.start);
-        gain.gain.setValueAtTime(0.001, ctx.currentTime + note.start);
-        gain.gain.linearRampToValueAtTime(0.45, ctx.currentTime + note.start + 0.02);
-        gain.gain.exponentialRampToValueAtTime(
-          0.001,
-          ctx.currentTime + note.start + note.dur
-        );
+        osc.type = "sine";
+        osc.frequency.setValueAtTime(baseFreq * p.mult, startTime);
+
+        gain.gain.setValueAtTime(0.0001, startTime);
+        gain.gain.linearRampToValueAtTime(p.amp, startTime + 0.008);
+        gain.gain.exponentialRampToValueAtTime(0.0001, startTime + p.decay);
+
         osc.connect(gain);
         gain.connect(ctx.destination);
-        osc.start(ctx.currentTime + note.start);
-        osc.stop(ctx.currentTime + note.start + note.dur + 0.02);
+        osc.start(startTime);
+        osc.stop(startTime + p.decay + 0.03);
       }
-      window.setTimeout(() => {
-        void ctx.close().catch(() => {});
-      }, 1200);
-    }
+    };
 
-    if (typeof window !== "undefined" && "speechSynthesis" in window) {
-      window.speechSynthesis.cancel();
-      const utterance = new SpeechSynthesisUtterance("New order received");
-      utterance.lang = "en-US";
-      utterance.rate = 0.98;
-      utterance.pitch = 1.05;
-      utterance.volume = 1;
-      window.setTimeout(() => {
-        try {
-          window.speechSynthesis.speak(utterance);
-        } catch {
-          // Ignore blocked speech
-        }
-      }, 380);
-    }
+    const now = ctx.currentTime;
+    // Double crystal counter bell: crisp D6 -> A6 chime with warm shimmer decay
+    ringBellStrike(now, 1174.66, 0.72);
+    ringBellStrike(now + 0.22, 1760.0, 1.15);
+
+    window.setTimeout(() => {
+      void ctx.close().catch(() => {});
+    }, 1500);
   } catch {
     // Ignore audio errors if blocked before user gesture
   }
@@ -596,7 +587,7 @@ export default function AdminPage() {
               ) : (
                 <BellOff className="size-3.5" />
               )}
-              <span>{soundEnabled ? "Order Voice On" : "Order Voice Off"}</span>
+              <span>{soundEnabled ? "Bell On" : "Bell Off"}</span>
             </Button>
 
             <Button
@@ -606,7 +597,7 @@ export default function AdminPage() {
               onClick={() => playNotificationChime()}
               className="gap-1.5"
             >
-              <span>Test Sound</span>
+              <span>Test Bell</span>
             </Button>
 
             <Button
