@@ -71,13 +71,8 @@ export const metadata: Metadata = {
       "max-snippet": -1,
     },
   },
-  // Google Search Console HTML meta tag verification:
-  // Set NEXT_PUBLIC_GOOGLE_SITE_VERIFICATION in Vercel / .env.local,
-  // or replace the placeholder token below with your Search Console verification code.
   verification: {
-    google:
-      process.env.NEXT_PUBLIC_GOOGLE_SITE_VERIFICATION?.trim() ||
-      "REPLACE_WITH_GOOGLE_SITE_VERIFICATION_CODE",
+    google: "CnhWRr8kzlqSCxR6dYEYZoS5VsgKZmbjUJ1kmJRl6gc",
   },
 };
 
