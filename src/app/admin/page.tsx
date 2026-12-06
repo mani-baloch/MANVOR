@@ -6,6 +6,7 @@ import {
   ArrowLeft,
   Bell,
   BellOff,
+  Calendar,
   Check,
   CheckCircle2,
   Clock,
@@ -61,6 +62,30 @@ const STATUS_OPTIONS: { value: OrderStatus; label: string }[] = [
   { value: "delivered", label: "Delivered" },
   { value: "cancelled", label: "Cancelled" },
 ];
+
+function getLocalDayKey(isoDate: string): string {
+  const d = new Date(isoDate);
+  if (Number.isNaN(d.getTime())) return "unknown";
+  const year = d.getFullYear();
+  const month = String(d.getMonth() + 1).padStart(2, "0");
+  const day = String(d.getDate()).padStart(2, "0");
+  return `${year}-${month}-${day}`;
+}
+
+function formatDayLabel(dayKey: string, todayKey: string, yesterdayKey: string): string {
+  if (dayKey === "unknown") return "Unknown Date";
+  const [y, m, d] = dayKey.split("-").map(Number);
+  const dateObj = new Date(y, (m || 1) - 1, d || 1);
+  const formatted = dateObj.toLocaleDateString("en-PK", {
+    weekday: "short",
+    day: "2-digit",
+    month: "short",
+    year: "numeric",
+  });
+  if (dayKey === todayKey) return `Today · ${formatted}`;
+  if (dayKey === yesterdayKey) return `Yesterday · ${formatted}`;
+  return formatted;
+}
 
 function toWhatsAppNumber(rawPhone: string): string {
   const cleaned = rawPhone.trim().replace(/[^\d+]/g, "");
@@ -175,6 +200,9 @@ export default function AdminPage() {
   const [topicCopied, setTopicCopied] = useState(false);
 
   const [statusFilter, setStatusFilter] = useState<OrderStatus | "all">("all");
+  const [dayFilter, setDayFilter] = useState<string>("all");
+  const [todayKey, setTodayKey] = useState<string>("");
+  const [yesterdayKey, setYesterdayKey] = useState<string>("");
   const [searchQuery, setSearchQuery] = useState("");
   const [soundEnabled, setSoundEnabled] = useState(true);
   const [lastUpdated, setLastUpdated] = useState<string>("");
@@ -183,54 +211,59 @@ export default function AdminPage() {
 
   const prevCountRef = useRef<number | null>(null);
 
-  const fetchOrders = useCallback(
-    async (token: string) => {
-      try {
-        const res = await fetch("/api/orders", {
-          headers: { "x-admin-password": token },
-          cache: "no-store",
-        });
+  useEffect(() => {
+    if (!authToken) return;
+    if (
+      prevCountRef.current !== null &&
+      orders.length > prevCountRef.current &&
+      soundEnabled
+    ) {
+      playNotificationChime();
+    }
+    prevCountRef.current = orders.length;
+  }, [authToken, orders.length, soundEnabled]);
 
-        if (res.status === 401) {
-          localStorage.removeItem("manvor_admin_key");
-          setAuthToken(null);
-          setAuthError("Invalid password. Please try again.");
-          return false;
-        }
+  const fetchOrders = useCallback(async (token: string) => {
+    try {
+      const res = await fetch("/api/orders", {
+        headers: { "x-admin-password": token },
+        cache: "no-store",
+      });
 
-        const data = await res.json();
-        if (res.ok && data.ok) {
-          const incoming: OrderRecord[] = data.orders || [];
-          if (
-            prevCountRef.current !== null &&
-            incoming.length > prevCountRef.current &&
-            soundEnabled
-          ) {
-            playNotificationChime();
-          }
-          prevCountRef.current = incoming.length;
-
-          setOrders(incoming);
-          setSummary(data.summary);
-          setNtfyConfig(data.ntfyConfig || null);
-          setStorageStatus(data.storageStatus || null);
-          setAuthToken(token);
-          setLastUpdated(
-            new Date().toLocaleTimeString("en-PK", {
-              hour: "2-digit",
-              minute: "2-digit",
-              second: "2-digit",
-            })
-          );
-          return true;
-        }
-      } catch {
-        // Keep current view on transient network drop
+      if (res.status === 401) {
+        localStorage.removeItem("manvor_admin_key");
+        setAuthToken(null);
+        setAuthError("Invalid password. Please try again.");
+        return false;
       }
-      return false;
-    },
-    [soundEnabled]
-  );
+
+      const data = await res.json();
+      if (res.ok && data.ok) {
+        const incoming: OrderRecord[] = data.orders || [];
+        setOrders(incoming);
+        setSummary(data.summary);
+        setNtfyConfig(data.ntfyConfig || null);
+        setStorageStatus(data.storageStatus || null);
+        setAuthToken(token);
+        setLastUpdated(
+          new Date().toLocaleTimeString("en-PK", {
+            hour: "2-digit",
+            minute: "2-digit",
+            second: "2-digit",
+          })
+        );
+        const now = new Date();
+        const yest = new Date(now);
+        yest.setDate(now.getDate() - 1);
+        setTodayKey(getLocalDayKey(now.toISOString()));
+        setYesterdayKey(getLocalDayKey(yest.toISOString()));
+        return true;
+      }
+    } catch {
+      // Keep current view on transient network drop
+    }
+    return false;
+  }, []);
 
   // Restore saved password session & live poll every 8 seconds
   useEffect(() => {
@@ -358,7 +391,34 @@ export default function AdminPage() {
     window.setTimeout(() => setTopicCopied(false), 2000);
   };
 
-  const filteredOrders = orders.filter((order) => {
+  const availableDays = Array.from(
+    new Set(orders.map((o) => getLocalDayKey(o.createdAt)))
+  ).sort((a, b) => (a < b ? 1 : -1));
+
+  const dayScopedOrders =
+    dayFilter === "all"
+      ? orders
+      : orders.filter((order) => getLocalDayKey(order.createdAt) === dayFilter);
+
+  const statusCounts: Record<OrderStatus, number> = {
+    pending: 0,
+    confirmed: 0,
+    shipped: 0,
+    delivered: 0,
+    cancelled: 0,
+  };
+  let scopedRevenuePkr = 0;
+
+  for (const order of dayScopedOrders) {
+    if (order.status in statusCounts) {
+      statusCounts[order.status] += 1;
+    }
+    if (order.status !== "cancelled") {
+      scopedRevenuePkr += order.totalPkr ?? order.subtotalPkr;
+    }
+  }
+
+  const filteredOrders = dayScopedOrders.filter((order) => {
     const matchesStatus =
       statusFilter === "all" || order.status === statusFilter;
     const q = searchQuery.trim().toLowerCase();
@@ -370,6 +430,31 @@ export default function AdminPage() {
       order.customer.city.toLowerCase().includes(q);
     return matchesStatus && matchesSearch;
   });
+
+  const groupedByDay: {
+    dayKey: string;
+    label: string;
+    orders: OrderRecord[];
+    revenuePkr: number;
+  }[] = [];
+
+  for (const order of filteredOrders) {
+    const key = getLocalDayKey(order.createdAt);
+    let group = groupedByDay.find((g) => g.dayKey === key);
+    if (!group) {
+      group = {
+        dayKey: key,
+        label: formatDayLabel(key, todayKey, yesterdayKey),
+        orders: [],
+        revenuePkr: 0,
+      };
+      groupedByDay.push(group);
+    }
+    group.orders.push(order);
+    if (order.status !== "cancelled") {
+      group.revenuePkr += order.totalPkr ?? order.subtotalPkr;
+    }
+  }
 
   if (!authToken) {
     return (
@@ -499,41 +584,184 @@ export default function AdminPage() {
           </div>
         </header>
 
-        {/* Summary Stats */}
-        <section className="mt-6 grid grid-cols-2 gap-3 sm:grid-cols-4 sm:gap-4">
-          <div className="rounded-[14px] border border-[#f3f5fa]/16 bg-[#0a0d16] p-4 sm:p-5">
-            <div className="text-[10.5px] font-medium uppercase tracking-[0.1em] text-[#f3f5fa]/60">
-              Total Orders
-            </div>
-            <div className="font-display mt-2 text-2xl font-light tabular-nums sm:text-3xl">
-              {summary.totalOrders}
-            </div>
+        {/* Summary Stats (All Statuses + Revenue) */}
+        <section className="mt-6 space-y-3">
+          <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-6">
+            <button
+              type="button"
+              onClick={() => setStatusFilter("all")}
+              className={cn(
+                "rounded-[14px] border bg-[#0a0d16] p-4 text-left transition-colors cursor-pointer",
+                statusFilter === "all"
+                  ? "border-[#f3f5fa]/55"
+                  : "border-[#f3f5fa]/16 hover:border-[#f3f5fa]/35"
+              )}
+            >
+              <div className="text-[10.5px] font-medium uppercase tracking-[0.1em] text-[#f3f5fa]/65">
+                Total Orders
+              </div>
+              <div className="font-display mt-2 text-2xl font-light tabular-nums">
+                {dayFilter === "all" ? summary.totalOrders : dayScopedOrders.length}
+              </div>
+            </button>
+
+            <button
+              type="button"
+              onClick={() => setStatusFilter("pending")}
+              className={cn(
+                "rounded-[14px] border bg-[#0a0d16] p-4 text-left transition-colors cursor-pointer",
+                statusFilter === "pending"
+                  ? "border-amber-300/70"
+                  : "border-[#f3f5fa]/16 hover:border-amber-300/35"
+              )}
+            >
+              <div className="text-[10.5px] font-medium uppercase tracking-[0.1em] text-amber-200/85">
+                Pending
+              </div>
+              <div className="font-display mt-2 text-2xl font-light tabular-nums text-amber-200">
+                {statusCounts.pending}
+              </div>
+            </button>
+
+            <button
+              type="button"
+              onClick={() => setStatusFilter("confirmed")}
+              className={cn(
+                "rounded-[14px] border bg-[#0a0d16] p-4 text-left transition-colors cursor-pointer",
+                statusFilter === "confirmed"
+                  ? "border-sky-300/70"
+                  : "border-[#f3f5fa]/16 hover:border-sky-300/35"
+              )}
+            >
+              <div className="text-[10.5px] font-medium uppercase tracking-[0.1em] text-sky-200/85">
+                Confirmed
+              </div>
+              <div className="font-display mt-2 text-2xl font-light tabular-nums text-sky-200">
+                {statusCounts.confirmed}
+              </div>
+            </button>
+
+            <button
+              type="button"
+              onClick={() => setStatusFilter("shipped")}
+              className={cn(
+                "rounded-[14px] border bg-[#0a0d16] p-4 text-left transition-colors cursor-pointer",
+                statusFilter === "shipped"
+                  ? "border-violet-300/70"
+                  : "border-[#f3f5fa]/16 hover:border-violet-300/35"
+              )}
+            >
+              <div className="text-[10.5px] font-medium uppercase tracking-[0.1em] text-violet-200/85">
+                Shipped
+              </div>
+              <div className="font-display mt-2 text-2xl font-light tabular-nums text-violet-200">
+                {statusCounts.shipped}
+              </div>
+            </button>
+
+            <button
+              type="button"
+              onClick={() => setStatusFilter("delivered")}
+              className={cn(
+                "rounded-[14px] border bg-[#0a0d16] p-4 text-left transition-colors cursor-pointer",
+                statusFilter === "delivered"
+                  ? "border-emerald-300/70"
+                  : "border-[#f3f5fa]/16 hover:border-emerald-300/35"
+              )}
+            >
+              <div className="text-[10.5px] font-medium uppercase tracking-[0.1em] text-emerald-200/85">
+                Delivered
+              </div>
+              <div className="font-display mt-2 text-2xl font-light tabular-nums text-emerald-200">
+                {statusCounts.delivered}
+              </div>
+            </button>
+
+            <button
+              type="button"
+              onClick={() => setStatusFilter("cancelled")}
+              className={cn(
+                "rounded-[14px] border bg-[#0a0d16] p-4 text-left transition-colors cursor-pointer",
+                statusFilter === "cancelled"
+                  ? "border-red-300/70"
+                  : "border-[#f3f5fa]/16 hover:border-red-300/35"
+              )}
+            >
+              <div className="text-[10.5px] font-medium uppercase tracking-[0.1em] text-red-200/85">
+                Cancelled
+              </div>
+              <div className="font-display mt-2 text-2xl font-light tabular-nums text-red-200">
+                {statusCounts.cancelled}
+              </div>
+            </button>
           </div>
 
-          <div className="rounded-[14px] border border-[#f3f5fa]/16 bg-[#0a0d16] p-4 sm:p-5">
-            <div className="text-[10.5px] font-medium uppercase tracking-[0.1em] text-amber-200/80">
-              Pending
-            </div>
-            <div className="font-display mt-2 text-2xl font-light tabular-nums text-amber-200 sm:text-3xl">
-              {summary.pendingOrders}
-            </div>
-          </div>
+          {/* Day Filter + Revenue Bar */}
+          <div className="flex flex-col justify-between gap-3 rounded-[14px] border border-[#f3f5fa]/16 bg-[#0a0d16] p-4 sm:flex-row sm:items-center">
+            <div className="flex flex-wrap items-center gap-2">
+              <span className="inline-flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-[0.08em] text-[#f3f5fa]/70">
+                <Calendar className="size-3.5" />
+                <span>Day View:</span>
+              </span>
 
-          <div className="rounded-[14px] border border-[#f3f5fa]/16 bg-[#0a0d16] p-4 sm:p-5">
-            <div className="text-[10.5px] font-medium uppercase tracking-[0.1em] text-[#f3f5fa]/60">
-              Active / Delivered
-            </div>
-            <div className="font-display mt-2 text-2xl font-light tabular-nums sm:text-3xl">
-              {summary.confirmedOrders + summary.deliveredOrders}
-            </div>
-          </div>
+              <button
+                type="button"
+                onClick={() => setDayFilter("all")}
+                className={cn(
+                  "rounded-full border px-3 py-1 text-xs font-medium transition-colors cursor-pointer",
+                  dayFilter === "all"
+                    ? "border-[#f3f5fa] bg-[#f3f5fa] text-[#05070c]"
+                    : "border-[#f3f5fa]/18 text-[#f3f5fa]/75 hover:border-[#f3f5fa]/45"
+                )}
+              >
+                All Days ({orders.length})
+              </button>
 
-          <div className="rounded-[14px] border border-[#f3f5fa]/16 bg-[#0a0d16] p-4 sm:p-5">
-            <div className="text-[10.5px] font-medium uppercase tracking-[0.1em] text-[#f3f5fa]/60">
-              Total Revenue
+              {todayKey && (
+                <button
+                  type="button"
+                  onClick={() => setDayFilter(todayKey)}
+                  className={cn(
+                    "rounded-full border px-3 py-1 text-xs font-medium transition-colors cursor-pointer",
+                    dayFilter === todayKey
+                      ? "border-[#f3f5fa] bg-[#f3f5fa] text-[#05070c]"
+                      : "border-[#f3f5fa]/18 text-[#f3f5fa]/75 hover:border-[#f3f5fa]/45"
+                  )}
+                >
+                  Today (
+                  {orders.filter((o) => getLocalDayKey(o.createdAt) === todayKey).length}
+                  )
+                </button>
+              )}
+
+              {availableDays.length > 0 && (
+                <select
+                  aria-label="Filter orders by specific date"
+                  value={dayFilter}
+                  onChange={(e) => setDayFilter(e.target.value)}
+                  className="h-8 rounded-full border border-[#f3f5fa]/20 bg-[#05070c] px-3 text-xs font-medium text-[#f3f5fa] focus:border-[#f3f5fa]/55 focus:outline-none cursor-pointer"
+                >
+                  <option value="all">All Dates</option>
+                  {availableDays.map((dk) => (
+                    <option key={dk} value={dk}>
+                      {formatDayLabel(dk, todayKey, yesterdayKey)} (
+                      {orders.filter((o) => getLocalDayKey(o.createdAt) === dk).length}
+                      )
+                    </option>
+                  ))}
+                </select>
+              )}
             </div>
-            <div className="font-display mt-2 text-xl font-light tabular-nums sm:text-2xl">
-              {formatPKR(summary.totalRevenuePkr)}
+
+            <div className="flex items-baseline justify-between gap-3 border-t border-[#f3f5fa]/12 pt-2.5 sm:justify-end sm:border-t-0 sm:pt-0">
+              <span className="text-[10.5px] font-medium uppercase tracking-[0.1em] text-[#f3f5fa]/60">
+                {dayFilter === "all" ? "Total Revenue" : "Day Revenue"}
+              </span>
+              <span className="font-display text-xl font-light tabular-nums text-[#f3f5fa]">
+                {formatPKR(
+                  dayFilter === "all" ? summary.totalRevenuePkr : scopedRevenuePkr
+                )}
+              </span>
             </div>
           </div>
         </section>
@@ -639,7 +867,7 @@ export default function AdminPage() {
                   : "border-[#f3f5fa]/18 text-[#f3f5fa]/75 hover:border-[#f3f5fa]/45"
               )}
             >
-              All ({orders.length})
+              All ({dayScopedOrders.length})
             </button>
             {STATUS_OPTIONS.map((st) => (
               <button
@@ -653,7 +881,7 @@ export default function AdminPage() {
                     : "border-[#f3f5fa]/18 text-[#f3f5fa]/75 hover:border-[#f3f5fa]/45"
                 )}
               >
-                {st.label}
+                {st.label} ({statusCounts[st.value]})
               </button>
             ))}
           </div>
@@ -670,8 +898,8 @@ export default function AdminPage() {
           </div>
         </section>
 
-        {/* Orders List */}
-        <section className="mt-5 space-y-4">
+        {/* Orders List (Grouped Day-by-Day) */}
+        <section className="mt-5 space-y-6">
           {filteredOrders.length === 0 ? (
             <div className="flex flex-col items-center justify-center rounded-[16px] border border-[#f3f5fa]/14 bg-[#0a0d16] py-16 text-center">
               <Package
@@ -681,11 +909,30 @@ export default function AdminPage() {
               <p className="mt-3 text-sm text-[#f3f5fa]/65">
                 {orders.length === 0
                   ? "No orders received yet. New customer orders will appear here automatically."
-                  : "No orders match the selected filter."}
+                  : "No orders match the selected day or filter."}
               </p>
             </div>
           ) : (
-            filteredOrders.map((order) => {
+            groupedByDay.map((dayGroup) => (
+              <div key={dayGroup.dayKey} className="space-y-3.5">
+                <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#f3f5fa]/14 pb-2">
+                  <div className="flex items-center gap-2.5">
+                    <Calendar className="size-3.5 text-[#f3f5fa]/60" />
+                    <h2 className="font-display text-xs font-bold uppercase tracking-[0.08em] text-[#f3f5fa]">
+                      {dayGroup.label}
+                    </h2>
+                    <span className="rounded-full border border-[#f3f5fa]/18 bg-[#f3f5fa]/[0.05] px-2.5 py-0.5 text-[10.5px] font-medium text-[#f3f5fa]/80">
+                      {dayGroup.orders.length}{" "}
+                      {dayGroup.orders.length === 1 ? "order" : "orders"}
+                    </span>
+                  </div>
+                  <div className="text-xs font-bold tabular-nums text-[#f3f5fa]/75">
+                    Day Total: {formatPKR(dayGroup.revenuePkr)}
+                  </div>
+                </div>
+
+                <div className="space-y-4">
+                  {dayGroup.orders.map((order) => {
               return (
                 <article
                   key={order.id}
@@ -914,7 +1161,10 @@ export default function AdminPage() {
                   </div>
                 </article>
               );
-            })
+                  })}
+                </div>
+              </div>
+            ))
           )}
         </section>
       </div>
