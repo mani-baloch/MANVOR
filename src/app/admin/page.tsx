@@ -899,7 +899,7 @@ export default function AdminPage() {
         </section>
 
         {/* Orders List (Grouped Day-by-Day) */}
-        <section className="mt-5 space-y-6">
+        <section className="mt-6 space-y-8">
           {filteredOrders.length === 0 ? (
             <div className="flex flex-col items-center justify-center rounded-[16px] border border-[#f3f5fa]/14 bg-[#0a0d16] py-16 text-center">
               <Package
@@ -913,20 +913,38 @@ export default function AdminPage() {
               </p>
             </div>
           ) : (
-            groupedByDay.map((dayGroup) => (
-              <div key={dayGroup.dayKey} className="space-y-3.5">
-                <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#f3f5fa]/14 pb-2">
-                  <div className="flex items-center gap-2.5">
-                    <Calendar className="size-3.5 text-[#f3f5fa]/60" />
-                    <h2 className="text-sm font-semibold tracking-[0.01em] text-[#f3f5fa]">
+            groupedByDay.map((dayGroup) => {
+              const isToday = dayGroup.dayKey === todayKey;
+              return (
+              <div key={dayGroup.dayKey} className="space-y-4">
+                <div
+                  className={cn(
+                    "flex flex-wrap items-center justify-between gap-3 rounded-[12px] border border-l-4 px-4 py-3 shadow-lg",
+                    isToday
+                      ? "border-emerald-400/45 border-l-emerald-400 bg-gradient-to-r from-emerald-500/22 via-emerald-500/10 to-[#0a0d16]"
+                      : "border-amber-400/45 border-l-amber-400 bg-gradient-to-r from-amber-500/20 via-amber-500/8 to-[#0a0d16]"
+                  )}
+                >
+                  <div className="flex flex-wrap items-center gap-2.5">
+                    <span
+                      className={cn(
+                        "flex size-7 items-center justify-center rounded-full border",
+                        isToday
+                          ? "border-emerald-300/50 bg-emerald-400/20 text-emerald-200"
+                          : "border-amber-300/50 bg-amber-400/20 text-amber-200"
+                      )}
+                    >
+                      <Calendar className="size-3.5" />
+                    </span>
+                    <h2 className="text-[15px] font-bold tracking-[0.01em] text-white sm:text-base">
                       {dayGroup.label}
                     </h2>
-                    <span className="rounded-full border border-[#f3f5fa]/18 bg-[#f3f5fa]/[0.05] px-2.5 py-0.5 text-[10.5px] font-medium text-[#f3f5fa]/80">
+                    <span className="rounded-full bg-white px-2.5 py-0.5 text-[11px] font-bold text-[#05070c]">
                       {dayGroup.orders.length}{" "}
                       {dayGroup.orders.length === 1 ? "order" : "orders"}
                     </span>
                   </div>
-                  <div className="text-xs font-bold tabular-nums text-[#f3f5fa]/75">
+                  <div className="rounded-full border border-[#f3f5fa]/25 bg-[#05070c]/80 px-3 py-1 text-xs font-bold tabular-nums text-white">
                     Day Total: {formatPKR(dayGroup.revenuePkr)}
                   </div>
                 </div>
@@ -1164,7 +1182,8 @@ export default function AdminPage() {
                   })}
                 </div>
               </div>
-            ))
+              );
+            })
           )}
         </section>
       </div>
