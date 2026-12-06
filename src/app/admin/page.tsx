@@ -296,7 +296,7 @@ export default function AdminPage() {
     return false;
   }, []);
 
-  // Restore saved password session & live poll every 8 seconds
+  // Restore saved password session & live poll every 30 seconds (pauses when tab is hidden)
   useEffect(() => {
     const saved = localStorage.getItem("manvor_admin_key");
     const initialToken = authToken || saved;
@@ -311,13 +311,22 @@ export default function AdminPage() {
       void sync();
     }, 0);
     const intervalId = window.setInterval(() => {
-      void sync();
-    }, 8000);
+      if (!document.hidden) {
+        void sync();
+      }
+    }, 30000);
+    const onVisibilityChange = () => {
+      if (!document.hidden) {
+        void sync();
+      }
+    };
+    document.addEventListener("visibilitychange", onVisibilityChange);
 
     return () => {
       cancelled = true;
       window.clearTimeout(initTimer);
       window.clearInterval(intervalId);
+      document.removeEventListener("visibilitychange", onVisibilityChange);
     };
   }, [authToken, fetchOrders]);
 
@@ -565,7 +574,7 @@ export default function AdminPage() {
               </span>
             </div>
             <p className="mt-1 text-xs text-[#f3f5fa]/60">
-              Live order feed · Auto-refreshes every 8s
+              Live order feed · Auto-refreshes every 30s
               {lastUpdated ? ` · Last sync ${lastUpdated}` : ""}
             </p>
           </div>
