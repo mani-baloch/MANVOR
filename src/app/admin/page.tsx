@@ -158,19 +158,50 @@ function playNotificationChime() {
       window.AudioContext ||
       (window as unknown as { webkitAudioContext: typeof AudioContext })
         .webkitAudioContext;
-    if (!AudioCtx) return;
-    const ctx = new AudioCtx();
-    const osc = ctx.createOscillator();
-    const gain = ctx.createGain();
-    osc.type = "sine";
-    osc.frequency.setValueAtTime(660, ctx.currentTime);
-    osc.frequency.setValueAtTime(880, ctx.currentTime + 0.11);
-    gain.gain.setValueAtTime(0.12, ctx.currentTime);
-    gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.35);
-    osc.connect(gain);
-    gain.connect(ctx.destination);
-    osc.start();
-    osc.stop(ctx.currentTime + 0.36);
+    if (AudioCtx) {
+      const ctx = new AudioCtx();
+      const notes = [
+        { freq: 587.33, start: 0, dur: 0.14 },
+        { freq: 783.99, start: 0.12, dur: 0.14 },
+        { freq: 1046.5, start: 0.24, dur: 0.32 },
+        { freq: 1318.51, start: 0.36, dur: 0.45 },
+      ];
+      for (const note of notes) {
+        const osc = ctx.createOscillator();
+        const gain = ctx.createGain();
+        osc.type = "triangle";
+        osc.frequency.setValueAtTime(note.freq, ctx.currentTime + note.start);
+        gain.gain.setValueAtTime(0.001, ctx.currentTime + note.start);
+        gain.gain.linearRampToValueAtTime(0.45, ctx.currentTime + note.start + 0.02);
+        gain.gain.exponentialRampToValueAtTime(
+          0.001,
+          ctx.currentTime + note.start + note.dur
+        );
+        osc.connect(gain);
+        gain.connect(ctx.destination);
+        osc.start(ctx.currentTime + note.start);
+        osc.stop(ctx.currentTime + note.start + note.dur + 0.02);
+      }
+      window.setTimeout(() => {
+        void ctx.close().catch(() => {});
+      }, 1200);
+    }
+
+    if (typeof window !== "undefined" && "speechSynthesis" in window) {
+      window.speechSynthesis.cancel();
+      const utterance = new SpeechSynthesisUtterance("New order received");
+      utterance.lang = "en-US";
+      utterance.rate = 0.98;
+      utterance.pitch = 1.05;
+      utterance.volume = 1;
+      window.setTimeout(() => {
+        try {
+          window.speechSynthesis.speak(utterance);
+        } catch {
+          // Ignore blocked speech
+        }
+      }, 380);
+    }
   } catch {
     // Ignore audio errors if blocked before user gesture
   }
@@ -544,7 +575,11 @@ export default function AdminPage() {
               type="button"
               variant="outline"
               size="sm"
-              onClick={() => setSoundEnabled((s) => !s)}
+              onClick={() => {
+                const next = !soundEnabled;
+                setSoundEnabled(next);
+                if (next) playNotificationChime();
+              }}
               className="gap-1.5"
             >
               {soundEnabled ? (
@@ -552,7 +587,17 @@ export default function AdminPage() {
               ) : (
                 <BellOff className="size-3.5" />
               )}
-              <span>{soundEnabled ? "Chime On" : "Chime Off"}</span>
+              <span>{soundEnabled ? "Order Voice On" : "Order Voice Off"}</span>
+            </Button>
+
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
+              onClick={() => playNotificationChime()}
+              className="gap-1.5"
+            >
+              <span>Test Sound</span>
             </Button>
 
             <Button

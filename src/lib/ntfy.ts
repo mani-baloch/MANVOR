@@ -82,10 +82,10 @@ export async function sendOrderNtfyAlert(
       },
       body: JSON.stringify({
         topic: cfg.topic,
-        title: `NEW MANVOR ORDER - ${order.id} (${formatPKR(order.totalPkr)})`,
+        title: `NEW ORDER! ${order.id} — ${formatPKR(order.totalPkr)}`,
         message: formatOrderNtfyBody(order),
-        priority: 4,
-        tags: ["shopping_bags", "package"],
+        priority: 5,
+        tags: ["loudspeaker", "shopping_bags", "package"],
         click: adminUrl,
         actions: [
           {
@@ -129,10 +129,10 @@ export async function sendNtfyTestAlert(
       },
       body: JSON.stringify({
         topic: cfg.topic,
-        title: "MANVOR Test Alert",
-        message: "Your MANVOR free ntfy order notifications are active and ready!",
-        priority: 4,
-        tags: ["white_check_mark", "loudspeaker"],
+        title: "NEW ORDER TEST — MANVOR",
+        message: "Urgent Priority-5 order sound & push notifications are active!",
+        priority: 5,
+        tags: ["loudspeaker", "white_check_mark"],
         click: adminUrl,
       }),
     });
